@@ -20,6 +20,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return NextResponse.json({ error: "Parameter allowed (true/false) wajib diisi." }, { status: 400 });
   }
   const allowed: boolean = body.allowed;
+  // pull: false -> hanya ubah pengakuan (dipakai halaman Import > Presensi Sevima, yang menarik sendiri).
+  const pull = body.pull !== false;
 
   const employee = await queryOne<{ id: string; finger_id: number | null }>(
     "SELECT id, finger_id FROM employees WHERE id = ?",
@@ -31,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   let pulled: { jamBaru: number; recordAdaJam: number; gagal: number } | null = null;
   let pullNote: string | null = null;
-  if (allowed) {
+  if (allowed && pull) {
     if (employee.finger_id === null) {
       pullNote = "Pegawai belum punya ID finger — presensi Sevima baru bisa ditarik setelah ID finger diisi.";
     } else if (!process.env.SEVIMA_APP_KEY || !process.env.SEVIMA_SECRET_KEY) {

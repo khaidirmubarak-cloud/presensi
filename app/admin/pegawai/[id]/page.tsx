@@ -562,7 +562,12 @@ export default function PegawaiDetailPage() {
         </div>
         <p className="text-[12.5px] text-muted mb-4">
           Bila diakui, jam masuk/pulang dari aplikasi Sevima dihitung bersama scan mesin fingerprint (presensi,
-          tunjangan kinerja, uang makan). Bila tidak diakui, hanya scan mesin yang dihitung.
+          tunjangan kinerja, uang makan). Bila tidak diakui, hanya scan mesin yang dihitung. Tarik presensi untuk
+          tanggal/bulan lain di menu{" "}
+          <Link href="/admin/import/presensi-sevima" className="font-semibold text-pine hover:underline">
+            Import › Presensi Sevima
+          </Link>
+          .
         </p>
         <button
           type="button"

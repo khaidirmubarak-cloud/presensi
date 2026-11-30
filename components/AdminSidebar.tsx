@@ -37,6 +37,10 @@ function NavIcon({ name }: { name: string }) {
 
 const GROUPS: NavGroup[] = [
   {
+    label: "Import",
+    items: [{ href: "/admin/import/presensi-sevima", label: "Presensi Sevima" }],
+  },
+  {
     label: "Data Master",
     items: [
       { href: "/admin/master/golongan", label: "Golongan" },
