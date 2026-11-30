@@ -234,11 +234,11 @@ mesin dan aplikasi Sevima otomatis tergabung (mis. masuk di mesin, pulang di apl
 
 - **Hanya untuk pegawai yang diakui admin kepegawaian.** Kebijakan saat ini tidak mengakui
   presensi aplikasi Sevima untuk semua pegawai, jadi tiap pegawai punya pengakuan sendiri
-  (`employees.sevima_presensi_allowed`, default tidak diakui) di halaman detail pegawai ->
-  "Presensi aplikasi Sevima". Hanya pegawai yang diakui yang ditarik dari Sevima, dan semua
+  (`employees.sevima_presensi_allowed`, default tidak diakui), diatur di menu Import ->
+  Presensi Sevima atau di halaman detail pegawai -> "Presensi aplikasi Sevima". Hanya pegawai yang diakui yang ditarik dari Sevima, dan semua
   perhitungan (status, tukin, uang makan, ekspor, LKH) menyaring hal yang sama lewat
   `SCAN_EMPLOYEE_JOIN` (`lib/finger.ts`, disalin di `dashboard-kinerja/lib/attendance.ts`).
-  Mengakui langsung menarik presensi bulan berjalan pegawai itu; mencabut langsung membuat scan
+  Mengakui hanya mengubah status (tidak menarik data); mencabut langsung membuat scan
   Sevima-nya tidak dihitung lagi (data tidak dihapus, jadi bisa diakui ulang).
 - **Label sumber** di halaman presensi (admin & LKH): "Fingerprint", "Sevima", atau
   "Fingerprint + Sevima" bila masuk dan pulang berasal dari sumber berbeda.
@@ -263,13 +263,15 @@ Lalu `sql/013_sevima_id.sql` (kolom `employees.sevima_id` = `id_pegawai` Sevima)
 presensi versi yang memakainya. Kolom ini diisi "Sync dari Sevima"; dengan itu menarik presensi
 satu pegawai cukup satu permintaan, tanpa mengambil seluruh daftar pegawai Sevima.
 
-Tombol "Tarik dari Sevima" di halaman Presensi menarik pegawai yang **dicentang** di tabel
-(yang presensi Sevima-nya diakui); tanpa centang, semua pegawai yang diakui.
+Penarikan dipusatkan di menu **Import -> Presensi Sevima** (`/admin/import/presensi-sevima`);
+halaman Presensi hanya menampilkan hasil akhirnya. Rentang s.d. 31 hari, ditarik per tanggal dari
+browser (bisa dihentikan; tanggal yang selesai tetap tersimpan), untuk pegawai yang **dicentang**
+atau tanpa centang semua pegawai yang diakui.
 
 Cara menjalankan (semua harus dari server yang IP-nya di-whitelist Sevima):
 
-1. Manual: halaman Presensi -> "Pratinjau" (tidak menulis apa pun) lalu "Tarik dari Sevima"
-   untuk tanggal yang dipilih.
+1. Manual: menu Import -> Presensi Sevima -> "Pratinjau" (tidak menulis apa pun) lalu
+   "Tarik & simpan" untuk rentang tanggal yang dipilih.
 2. Terjadwal (cron cPanel), mis. tiap jam 08:00-18:00 dan sekali 23:30:
    ```
    curl -s -X POST -H "x-internal-secret: $KINERJA_INTERNAL_SECRET" https://<domain-presensi>/api/internal/sevima-presensi

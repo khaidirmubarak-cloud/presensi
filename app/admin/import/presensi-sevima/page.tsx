@@ -190,7 +190,7 @@ export default function ImportPresensiSevimaPage() {
       const res = await fetch(`/api/admin/pegawai/${r.id}/sevima-presensi`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ allowed: !r.allowed, pull: false }),
+        body: JSON.stringify({ allowed: !r.allowed }),
       });
       const d = await res.json().catch(() => null);
       if (!res.ok) {

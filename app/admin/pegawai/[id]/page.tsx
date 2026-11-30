@@ -340,13 +340,8 @@ export default function PegawaiDetailPage() {
       setForm((f) => ({ ...f, sevima_presensi_allowed: data.sevima_presensi_allowed }));
       setSevimaMessage(
         allowed
-          ? "Presensi aplikasi Sevima diakui." +
-              (data.pulled
-                ? ` ${data.pulled.recordAdaJam} hari berpresensi bulan ini ditarik, ${data.pulled.jamBaru} jam baru ditambahkan` +
-                  (data.pulled.gagal ? `, ${data.pulled.gagal} permintaan gagal` : "") +
-                  "."
-                : "") +
-              (data.pullNote ? ` ${data.pullNote}` : "")
+          ? "Presensi aplikasi Sevima diakui. Tarik jam presensinya di menu Import › Presensi Sevima." +
+              (data.hasFinger ? "" : " Pegawai ini belum punya ID finger — isi dulu agar presensinya bisa ditarik.")
           : "Pengakuan dicabut — presensi aplikasi Sevima pegawai ini tidak dihitung lagi.",
       );
     } catch {
