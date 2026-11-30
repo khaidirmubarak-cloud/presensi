@@ -48,6 +48,9 @@ export async function GET(req: NextRequest) {
     ? Number(searchParams.get("pageSize"))
     : 50;
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  // Filter sumber presensi final hari itu: fingerprint | sevima | fingerprint_sevima | wa_ping |
+  // kosong (tanpa jam presensi). Dihitung setelah status harian karena sumber berasal dari scan.
+  const sumber = searchParams.get("sumber")?.trim() || "";
 
   const conditions: string[] = [];
   const empParams: string[] = [];
@@ -160,17 +163,25 @@ export async function GET(req: NextRequest) {
     };
   });
 
+  // Jumlah per sumber (sebelum filter sumber) untuk label pilihan filter.
+  const sumberSummary = result.reduce<Record<string, number>>((acc, r) => {
+    const key = r.sumber ?? "kosong";
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+  const filtered = sumber ? result.filter((r) => (r.sumber ?? "kosong") === sumber) : result;
+
   // Ringkasan status dihitung dari SEMUA pegawai (setelah filter search, sebelum
   // dipotong halaman) -- supaya badge ringkasan tetap akurat walau tabel di bawahnya
   // cuma menampilkan satu halaman.
-  const summary = result.reduce<Record<string, number>>((acc, r) => {
+  const summary = filtered.reduce<Record<string, number>>((acc, r) => {
     acc[r.status] = (acc[r.status] ?? 0) + 1;
     return acc;
   }, {});
 
-  const total = result.length;
+  const total = filtered.length;
   const offset = (page - 1) * pageSize;
-  const paged = result.slice(offset, offset + pageSize);
+  const paged = filtered.slice(offset, offset + pageSize);
 
   const [categoryRows, unitRows] = await Promise.all([
     query<{ employee_category: string }>(
@@ -186,6 +197,7 @@ export async function GET(req: NextRequest) {
     page,
     pageSize,
     summary,
+    sumberSummary,
     categories: categoryRows.map((r) => r.employee_category),
     units: unitRows,
   });

@@ -15,6 +15,7 @@ type DayRow = {
   tidakPresensiPulang: boolean;
   sumber: "fingerprint" | "sevima" | "fingerprint_sevima" | "wa_ping" | null;
   leaveTypeName: string | null;
+  scans: { at: string; source: string }[];
 };
 
 type Employee = { id: string; name: string; nip: string | null; unitName: string | null };
@@ -25,6 +26,15 @@ const SUMBER_LABEL: Record<NonNullable<DayRow["sumber"]>, string> = {
   fingerprint_sevima: "Fingerprint + Sevima",
   wa_ping: "WA",
 };
+
+// Filter sumber presensi final; "kosong" = hari tanpa jam presensi (libur, cuti, belum ada data).
+const SUMBER_FILTERS: { value: string; label: string }[] = [
+  { value: "fingerprint", label: "Fingerprint" },
+  { value: "sevima", label: "Sevima" },
+  { value: "fingerprint_sevima", label: "Fingerprint + Sevima" },
+  { value: "wa_ping", label: "WA" },
+  { value: "kosong", label: "Tanpa jam presensi" },
+];
 
 const STATUS_LABEL: Record<DayRow["status"], string> = {
   libur: "Libur",
@@ -79,6 +89,7 @@ export default function PresensiPegawaiPage() {
   const [days, setDays] = useState<DayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sumber, setSumber] = useState("");
 
   const load = useCallback(() => {
     setLoading(true);
@@ -98,7 +109,14 @@ export default function PresensiPegawaiPage() {
     load();
   }, [load]);
 
-  const summary = days.reduce<Record<string, number>>((acc, d) => {
+  const sumberSummary = days.reduce<Record<string, number>>((acc, d) => {
+    const key = d.sumber ?? "kosong";
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+  const shown = sumber ? days.filter((d) => (d.sumber ?? "kosong") === sumber) : days;
+
+  const summary = shown.reduce<Record<string, number>>((acc, d) => {
     acc[d.status] = (acc[d.status] ?? 0) + 1;
     return acc;
   }, {});
@@ -123,17 +141,34 @@ export default function PresensiPegawaiPage() {
 
       {error && <p className="text-[13px] text-red-700 mb-6">{error}</p>}
 
-      <label className="block w-fit mb-6">
-        <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Bulan</span>
-        <input
-          type="month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
-        />
-      </label>
+      <div className="flex flex-wrap items-end gap-3 mb-6">
+        <label className="block">
+          <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Bulan</span>
+          <input
+            type="month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+          />
+        </label>
+        <label className="block">
+          <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Sumber</span>
+          <select
+            value={sumber}
+            onChange={(e) => setSumber(e.target.value)}
+            className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+          >
+            <option value="">Semua sumber ({days.length} hari)</option>
+            {SUMBER_FILTERS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label} ({sumberSummary[f.value] ?? 0} hari)
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
-      {!loading && days.length > 0 && (
+      {!loading && shown.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
           {(Object.keys(STATUS_LABEL) as DayRow["status"][])
             .filter((s) => summary[s])
@@ -147,8 +182,10 @@ export default function PresensiPegawaiPage() {
 
       {loading ? (
         <p className="text-[14px] text-muted">Memuat…</p>
-      ) : days.length === 0 ? (
-        <p className="text-[14px] text-muted">Tidak ada data untuk bulan ini.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-[14px] text-muted">
+          {days.length === 0 ? "Tidak ada data untuk bulan ini." : "Tidak ada hari dengan sumber ini di bulan ini."}
+        </p>
       ) : (
         <div className="rounded-card border border-line bg-panel shadow-card overflow-hidden overflow-x-auto">
           <table className="w-full text-[13.5px]">
@@ -158,16 +195,35 @@ export default function PresensiPegawaiPage() {
                 <th className="text-left px-4 py-2.5 font-semibold">Jam Masuk</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Jam Pulang</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Sumber</th>
+                <th className="text-left px-4 py-2.5 font-semibold">Rincian scan</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
-              {days.map((d) => (
+              {shown.map((d) => (
                 <tr key={d.date} className="border-t border-line">
                   <td className="px-4 py-2.5 text-ink">{formatTanggal(d.date)}</td>
                   <td className="px-4 py-2.5 text-muted">{formatWita(d.jamMasuk)}</td>
                   <td className="px-4 py-2.5 text-muted">{formatWita(d.jamPulang)}</td>
                   <td className="px-4 py-2.5 text-muted">{d.sumber ? SUMBER_LABEL[d.sumber] : "-"}</td>
+                  <td className="px-4 py-2.5">
+                    {d.scans.length === 0 ? (
+                      <span className="text-muted">-</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {d.scans.map((sc, i) => (
+                          <span
+                            key={i}
+                            className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${
+                              sc.source === "SEVIMA" ? "bg-sky-100 text-sky-800" : "bg-pineLight text-ink"
+                            }`}
+                          >
+                            {formatWita(sc.at)} {sc.source === "SEVIMA" ? "Sevima" : "Mesin"}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-2.5">
                     <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${STATUS_CLASS[d.status]}`}>
                       {d.status === "cuti" && d.leaveTypeName ? d.leaveTypeName : STATUS_LABEL[d.status]}

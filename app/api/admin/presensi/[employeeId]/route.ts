@@ -108,7 +108,12 @@ export async function GET(req: NextRequest, { params }: { params: { employeeId: 
       scansByDate.get(date) ?? [],
       leave ? { id: leave.id, name: leave.name } : null,
     );
-    days.push({ date, ...daily });
+    // Rincian scan mentah hari itu (yang dihitung) beserta asalnya: MESIN/SEVIMA/...
+    const scans = (scansByDate.get(date) ?? [])
+      .slice()
+      .sort((a, b) => a.scanned_at.localeCompare(b.scanned_at))
+      .map((sc) => ({ at: sc.scanned_at, source: sc.source }));
+    days.push({ date, ...daily, scans });
   }
   days.reverse(); // terbaru dulu
 

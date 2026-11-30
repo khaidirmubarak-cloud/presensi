@@ -27,6 +27,15 @@ const SUMBER_LABEL: Record<NonNullable<PresensiRow["sumber"]>, string> = {
   wa_ping: "WA",
 };
 
+// Filter sumber presensi final; "kosong" = tanpa jam presensi (libur, cuti, belum ada data).
+const SUMBER_FILTERS: { value: string; label: string }[] = [
+  { value: "fingerprint", label: "Fingerprint" },
+  { value: "sevima", label: "Sevima" },
+  { value: "fingerprint_sevima", label: "Fingerprint + Sevima" },
+  { value: "wa_ping", label: "WA" },
+  { value: "kosong", label: "Tanpa jam presensi" },
+];
+
 const STATUS_LABEL: Record<PresensiRow["status"], string> = {
   libur: "Libur",
   shift: "Shift",
@@ -74,6 +83,8 @@ export default function PresensiPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
   const [unitId, setUnitId] = useState("");
+  const [sumber, setSumber] = useState("");
+  const [sumberSummary, setSumberSummary] = useState<Record<string, number>>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
@@ -99,6 +110,7 @@ export default function PresensiPage() {
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (category) params.set("category", category);
     if (unitId) params.set("unitId", unitId);
+    if (sumber) params.set("sumber", sumber);
     params.set("page", String(page));
     params.set("pageSize", String(pageSize));
     return fetch(`/api/admin/presensi?${params.toString()}`)
@@ -107,11 +119,12 @@ export default function PresensiPage() {
         setRows(d.employees ?? []);
         setTotal(d.total ?? 0);
         setSummary(d.summary ?? {});
+        setSumberSummary(d.sumberSummary ?? {});
         setCategories(d.categories ?? []);
         setUnits(d.units ?? []);
       })
       .finally(() => setLoading(false));
-  }, [date, debouncedSearch, category, unitId, page, pageSize]);
+  }, [date, debouncedSearch, category, unitId, sumber, page, pageSize]);
 
   useEffect(() => {
     load();
@@ -246,6 +259,22 @@ export default function PresensiPage() {
           <option value="">Semua unit</option>
           {units.map((u) => (
             <option key={u.id} value={u.id}>{u.name}</option>
+          ))}
+        </select>
+        <select
+          value={sumber}
+          onChange={(e) => {
+            setSumber(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+        >
+          <option value="">Semua sumber</option>
+          {SUMBER_FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+              {sumberSummary[f.value] ? ` (${sumberSummary[f.value]})` : ""}
+            </option>
           ))}
         </select>
         <label className="flex items-center gap-1.5 text-[12.5px] text-muted">
