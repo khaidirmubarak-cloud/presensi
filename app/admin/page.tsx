@@ -52,14 +52,6 @@ function hariSingkat(date: string): string {
   return new Intl.DateTimeFormat("id-ID", { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }
 
-function sapaan(): string {
-  const jam = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Makassar" }).format(new Date()));
-  if (jam < 11) return "Selamat pagi";
-  if (jam < 15) return "Selamat siang";
-  if (jam < 18) return "Selamat sore";
-  return "Selamat malam";
-}
-
 function StatCard({
   label,
   value,
@@ -178,7 +170,7 @@ export default function BerandaPage() {
         <div>
           <p className="text-[13px] text-muted">{data ? formatTanggalPanjang(data.today) : " "}</p>
           <h1 className="font-display text-[28px] font-extrabold leading-tight text-ink">
-            {sapaan()}
+            Assalamualaikum Warahmatullahi Wabarakatuh
             {me ? `, ${me.name}` : ""}
           </h1>
           <p className="mt-1.5 text-[14px] text-muted">Ringkasan presensi & kepegawaian UIN Palopo.</p>
