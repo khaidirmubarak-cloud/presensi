@@ -20,9 +20,29 @@ type PegawaiRow = {
   rank_code: string | null;
   unit_name: string | null;
   position_title: string | null;
+  login_email_count: number;
+  last_lkh_login: string | null;
 };
 
 const ALLOWED_PAGE_SIZES = [10, 50, 100];
+
+const WA_TERHUBUNG = "(e.status = 'active' AND e.phone_number IS NOT NULL)";
+const ADA_EMAIL = "EXISTS (SELECT 1 FROM employee_login_emails le WHERE le.employee_id = e.id)";
+const PERNAH_LOGIN = "EXISTS (SELECT 1 FROM employee_login_emails le WHERE le.employee_id = e.id AND le.last_login_at IS NOT NULL)";
+const KIRIM_BULAN_INI =
+  "EXISTS (SELECT 1 FROM daily_reports dr WHERE dr.employee_id = e.id AND dr.deleted_at IS NULL AND dr.report_date >= ? AND dr.report_date <= ?)";
+
+// Filter pemakaian aplikasi LKH (lihat kartu "Pemakaian aplikasi LKH" di Beranda).
+const PEMAKAIAN_FILTERS: Record<string, { sql: string; month?: boolean }> = {
+  wa_terhubung: { sql: WA_TERHUBUNG },
+  wa_belum: { sql: `NOT ${WA_TERHUBUNG}` },
+  login_lkh: { sql: PERNAH_LOGIN },
+  login_lkh_belum: { sql: `NOT ${PERNAH_LOGIN}` },
+  kirim_lkh: { sql: KIRIM_BULAN_INI, month: true },
+  kirim_lkh_belum: { sql: `NOT ${KIRIM_BULAN_INI}`, month: true },
+  email_ada: { sql: ADA_EMAIL },
+  email_belum: { sql: `NOT ${ADA_EMAIL}` },
+};
 
 // List gabungan employees + employee_profiles (LEFT JOIN -- pegawai hasil sync Sevima
 // belum tentu punya baris profile) + nama tabel referensi untuk ditampilkan di kolom.
@@ -63,6 +83,18 @@ export async function GET(req: NextRequest) {
   if (searchParams.get("role") === "admin") {
     conditions.push("e.role = 'admin'");
   }
+  // pemakaian=... -> filter pemakaian aplikasi LKH, sama dengan angka di Beranda
+  // (app/api/admin/dashboard): hanya pegawai aktif.
+  const pemakaian = searchParams.get("pemakaian") || "";
+  const usage = PEMAKAIAN_FILTERS[pemakaian];
+  if (usage) {
+    conditions.push("(p.employment_status IS NULL OR p.employment_status = 'aktif')");
+    conditions.push(usage.sql);
+    if (usage.month) {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Makassar" }).format(new Date());
+      whereParams.push(`${today.slice(0, 7)}-01`, today);
+    }
+  }
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const countRow = await queryOne<{ total: number }>(
@@ -77,7 +109,9 @@ export async function GET(req: NextRequest) {
        p.employee_category, p.employment_status,
        r.code AS rank_code,
        u.name AS unit_name,
-       p.position_title
+       p.position_title,
+       (SELECT COUNT(*) FROM employee_login_emails le WHERE le.employee_id = e.id) AS login_email_count,
+       (SELECT MAX(le.last_login_at) FROM employee_login_emails le WHERE le.employee_id = e.id) AS last_lkh_login
      FROM employees e
      LEFT JOIN employee_profiles p ON p.employee_id = e.id
      LEFT JOIN ranks r ON r.id = p.rank_id

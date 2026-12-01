@@ -26,14 +26,7 @@ type Dashboard = {
   presensiHariIni: { hadir: number; adaMesin: number; adaSevima: number; cuti: number };
 };
 
-type Me = {
-  name: string;
-  role: string;
-  nip: string | null;
-  unitName: string | null;
-  positionTitle: string | null;
-  email: string | null;
-};
+type Me = { name: string };
 
 const nf = new Intl.NumberFormat("id-ID");
 
@@ -81,10 +74,18 @@ function StatCard({
 }
 
 // Batang progres: bagian dari total pegawai aktif.
-function Meter({ label, value, total, hint }: { label: string; value: number; total: number; hint?: string }) {
+function Meter({ label, value, total, hint, href }: { label: string; value: number; total: number; hint?: string; href?: string }) {
   const w = total ? Math.min(100, (value / total) * 100) : 0;
+  const Wrap = ({ children }: { children: React.ReactNode }) =>
+    href ? (
+      <Link href={href} className="-mx-2 block rounded-xl px-2 py-1.5 transition-colors hover:bg-pineLight/50">
+        {children}
+      </Link>
+    ) : (
+      <div>{children}</div>
+    );
   return (
-    <div>
+    <Wrap>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[13px] text-ink">{label}</p>
         <p className="text-[13px] tabular-nums text-ink">
@@ -96,7 +97,7 @@ function Meter({ label, value, total, hint }: { label: string; value: number; to
         <div className="h-full rounded-full bg-pine" style={{ width: `${w}%` }} />
       </div>
       {hint && <p className="mt-1 text-[11.5px] text-muted">{hint}</p>}
-    </div>
+    </Wrap>
   );
 }
 
@@ -166,7 +167,7 @@ export default function BerandaPage() {
 
   return (
     <div className="mx-auto w-full max-w-screen-2xl px-5 py-14 md:py-10 lg:px-10">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+      <header className="mb-8">
         <div>
           <p className="text-[13px] text-muted">{data ? formatTanggalPanjang(data.today) : " "}</p>
           <h1 className="font-display text-[28px] font-extrabold leading-tight text-ink">
@@ -175,19 +176,6 @@ export default function BerandaPage() {
           </h1>
           <p className="mt-1.5 text-[14px] text-muted">Ringkasan presensi & kepegawaian UIN Palopo.</p>
         </div>
-        {me && (
-          <div className="rounded-card border border-line bg-panel px-4 py-3 shadow-card">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Masuk sebagai</p>
-            <p className="mt-0.5 text-[14px] font-semibold text-ink">{me.name}</p>
-            <p className="text-[12.5px] text-muted">
-              {[me.nip, me.positionTitle || me.unitName].filter(Boolean).join(" · ") || "—"}
-            </p>
-            {me.email && <p className="text-[12.5px] text-muted">{me.email}</p>}
-            <span className="mt-1.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-              {me.role === "admin" ? "Admin" : me.role}
-            </span>
-          </div>
-        )}
       </header>
 
       {error && <p className="mb-6 text-[13px] text-red-700">{error}</p>}
@@ -228,15 +216,33 @@ export default function BerandaPage() {
             <section className="rounded-card border border-line bg-panel p-5 shadow-card">
               <p className="mb-4 font-mono text-[11px] uppercase tracking-wide text-muted">Pemakaian aplikasi LKH</p>
               <div className="space-y-4">
-                <Meter label="Nomor WhatsApp terhubung" value={p.waTerhubung} total={aktif} hint="Bisa mengirim LKH lewat WhatsApp." />
+                <Meter
+                  label="Nomor WhatsApp terhubung"
+                  value={p.waTerhubung}
+                  total={aktif}
+                  hint="Bisa mengirim LKH lewat WhatsApp."
+                  href="/admin/pegawai?pemakaian=wa_terhubung"
+                />
                 <Meter
                   label="Pernah masuk dashboard LKH"
                   value={p.pernahLoginLkh}
                   total={aktif}
                   hint="Login dengan akun SIAKAD atau Google."
+                  href="/admin/pegawai?pemakaian=login_lkh"
                 />
-                <Meter label="Mengirim LKH bulan ini" value={data.lkh.pegawaiBulanIni} total={aktif} />
-                <Meter label="Punya email login terdaftar" value={p.punyaEmail} total={aktif} />
+                <Meter
+                  label="Mengirim LKH bulan ini"
+                  value={data.lkh.pegawaiBulanIni}
+                  total={aktif}
+                  href="/admin/pegawai?pemakaian=kirim_lkh"
+                />
+                <Meter
+                  label="Punya email login terdaftar"
+                  value={p.punyaEmail}
+                  total={aktif}
+                  hint="Dari data Sevima, login SIAKAD, atau ditambahkan admin — belum tentu sudah dipakai masuk."
+                  href="/admin/pegawai?pemakaian=email_ada"
+                />
               </div>
             </section>
 
@@ -293,7 +299,7 @@ export default function BerandaPage() {
               <p className="mb-4 font-mono text-[11px] uppercase tracking-wide text-muted">Perlu dilengkapi</p>
               <ul className="space-y-2.5 text-[13px]">
                 <li className="flex justify-between gap-3">
-                  <Link href="/admin/pegawai" className="text-ink hover:text-pine hover:underline">
+                  <Link href="/admin/pegawai?finger=kosong" className="text-ink hover:text-pine hover:underline">
                     Belum punya ID finger
                   </Link>
                   <span className={`font-semibold tabular-nums ${p.tanpaFinger ? "text-amber-700" : "text-ink"}`}>{nf.format(p.tanpaFinger)}</span>
@@ -303,7 +309,9 @@ export default function BerandaPage() {
                   <span className={`font-semibold tabular-nums ${p.tanpaUnit ? "text-amber-700" : "text-ink"}`}>{nf.format(p.tanpaUnit)}</span>
                 </li>
                 <li className="flex justify-between gap-3">
-                  <span className="text-ink">Belum terhubung WhatsApp</span>
+                  <Link href="/admin/pegawai?pemakaian=wa_belum" className="text-ink hover:text-pine hover:underline">
+                    Belum terhubung WhatsApp
+                  </Link>
                   <span className="font-semibold tabular-nums text-ink">{nf.format(Math.max(0, aktif - p.waTerhubung))}</span>
                 </li>
               </ul>

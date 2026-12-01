@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Pagination from "../../../components/Pagination";
 
 type Pegawai = {
@@ -18,11 +19,34 @@ type Pegawai = {
   rank_code: string | null;
   unit_name: string | null;
   position_title: string | null;
+  login_email_count: number;
+  last_lkh_login: string | null;
 };
+
+// Filter pemakaian aplikasi LKH -- sama dengan kartu "Pemakaian aplikasi LKH" di Beranda
+// (hanya pegawai aktif). Bisa dibuka langsung lewat /admin/pegawai?pemakaian=...
+const PEMAKAIAN_OPTIONS: { value: string; label: string }[] = [
+  { value: "wa_terhubung", label: "WhatsApp terhubung" },
+  { value: "wa_belum", label: "WhatsApp belum terhubung" },
+  { value: "login_lkh", label: "Pernah masuk dashboard LKH" },
+  { value: "login_lkh_belum", label: "Belum pernah masuk LKH" },
+  { value: "kirim_lkh", label: "Mengirim LKH bulan ini" },
+  { value: "kirim_lkh_belum", label: "Belum mengirim LKH bulan ini" },
+  { value: "email_ada", label: "Punya email login" },
+  { value: "email_belum", label: "Belum punya email login" },
+];
+
+function formatLogin(value: string | null): string {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Makassar" }).format(
+    new Date(`${value.replace(" ", "T")}Z`),
+  );
+}
 
 const PAGE_SIZES = [10, 50, 100];
 
 export default function AdminPegawaiPage() {
+  const searchParams = useSearchParams();
   const [pegawai, setPegawai] = useState<Pegawai[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -45,7 +69,8 @@ export default function AdminPegawaiPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [fingerFilter, setFingerFilter] = useState("");
+  const [fingerFilter, setFingerFilter] = useState(searchParams.get("finger") ?? "");
+  const [pemakaian, setPemakaian] = useState(searchParams.get("pemakaian") ?? "");
   const [adminOnly, setAdminOnly] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [page, setPage] = useState(1);
@@ -66,6 +91,7 @@ export default function AdminPegawaiPage() {
     if (category) params.set("category", category);
     if (fingerFilter) params.set("finger", fingerFilter);
     if (adminOnly) params.set("role", "admin");
+    if (pemakaian) params.set("pemakaian", pemakaian);
     params.set("page", String(page));
     params.set("pageSize", String(pageSize));
 
@@ -77,7 +103,7 @@ export default function AdminPegawaiPage() {
         setCategories(d.categories ?? []);
       })
       .finally(() => setLoading(false));
-  }, [debouncedSearch, category, fingerFilter, adminOnly, page, pageSize]);
+  }, [debouncedSearch, category, fingerFilter, adminOnly, pemakaian, page, pageSize]);
 
   useEffect(() => {
     loadPegawai();
@@ -294,6 +320,21 @@ export default function AdminPegawaiPage() {
               <option value="">Semua ID finger</option>
               <option value="kosong">Tanpa ID finger</option>
             </select>
+            <select
+              value={pemakaian}
+              onChange={(e) => {
+                setPemakaian(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+            >
+              <option value="">Semua pemakaian LKH</option>
+              {PEMAKAIAN_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
             <label className="flex items-center gap-1.5 text-[12.5px] text-ink">
               <input
                 type="checkbox"
@@ -330,7 +371,7 @@ export default function AdminPegawaiPage() {
           <p className="text-[14px] text-muted">Memuat…</p>
         ) : pegawai.length === 0 ? (
           <p className="text-[14px] text-muted">
-            {debouncedSearch || category || fingerFilter || adminOnly ? "Tidak ada pegawai yang cocok." : "Belum ada pegawai."}
+            {debouncedSearch || category || fingerFilter || adminOnly || pemakaian ? "Tidak ada pegawai yang cocok." : "Belum ada pegawai."}
           </p>
         ) : (
           <div className="rounded-card border border-line bg-panel shadow-card overflow-hidden overflow-x-auto">
@@ -345,6 +386,7 @@ export default function AdminPegawaiPage() {
                   <th className="text-left px-4 py-2.5 font-semibold">Unit</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Status</th>
                   <th className="text-left px-4 py-2.5 font-semibold">WhatsApp</th>
+                  <th className="text-left px-4 py-2.5 font-semibold">Login LKH</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Aksi</th>
                 </tr>
               </thead>
@@ -390,6 +432,14 @@ export default function AdminPegawaiPage() {
                         {p.status === "active" && p.phone_number ? "Terhubung" : "Belum"}
                       </span>
                       {p.phone_number ? <span className="block mt-1 text-[11.5px] text-muted">{p.phone_number}</span> : null}
+                    </td>
+                    <td className="px-4 py-2.5 text-[12.5px]">
+                      <span className="text-ink">{Number(p.login_email_count) > 0 ? `${p.login_email_count} email` : "-"}</span>
+                      {p.last_lkh_login ? (
+                        <span className="block mt-1 text-[11.5px] text-muted">Terakhir masuk {formatLogin(p.last_lkh_login)}</span>
+                      ) : Number(p.login_email_count) > 0 ? (
+                        <span className="block mt-1 text-[11.5px] text-muted">Belum pernah masuk</span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-2.5">
                       <Link
