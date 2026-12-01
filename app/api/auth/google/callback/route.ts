@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   if (!isAdmin(employee)) return fail("bukan_admin");
 
   await startSession(employee);
-  const res = NextResponse.redirect(`${appUrl}/admin/pegawai`);
+  const res = NextResponse.redirect(`${appUrl}/admin`);
   res.cookies.delete(GOOGLE_STATE_COOKIE);
   return res;
 }

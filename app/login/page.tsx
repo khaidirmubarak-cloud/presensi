@@ -62,7 +62,7 @@ export default function LoginPage() {
         setError(data?.error || "Gagal masuk.");
         return;
       }
-      router.push("/admin/pegawai");
+      router.push("/admin");
       router.refresh();
     } catch {
       setError("Terjadi kesalahan jaringan.");

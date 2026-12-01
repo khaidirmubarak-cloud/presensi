@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
@@ -10,6 +10,7 @@ type NavGroup = { label: string; items: NavItem[] };
 
 // Path SVG (viewBox 24, garis 1.8) untuk ikon menu utama.
 const ICONS: Record<string, string> = {
+  home: "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
   users: "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3 3 0 0 1 0 5.8",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
   calendarX: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M4 10h16M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4",
@@ -19,6 +20,7 @@ const ICONS: Record<string, string> = {
 };
 
 const PRIMARY: NavItem[] = [
+  { href: "/admin", label: "Beranda", icon: "home" },
   { href: "/admin/pegawai", label: "Pegawai", icon: "users" },
   { href: "/admin/presensi", label: "Presensi", icon: "clock" },
   { href: "/admin/ketidakhadiran", label: "Ketidakhadiran", icon: "calendarX" },
@@ -64,6 +66,7 @@ const GROUPS: NavGroup[] = [
 ];
 
 function isActive(pathname: string | null, href: string): boolean {
+  if (href === "/admin") return pathname === "/admin"; // Beranda: jangan ikut aktif di semua /admin/*
   return pathname === href || (pathname?.startsWith(href + "/") ?? false);
 }
 
@@ -87,7 +90,18 @@ function HamburgerIcon() {
   );
 }
 
-function SidebarContent({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+type Me = { name: string; nip: string | null; email: string | null; role: string };
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+function SidebarContent({ pathname, onNavigate, me }: { pathname: string | null; onNavigate?: () => void; me: Me | null }) {
   const router = useRouter();
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
@@ -166,7 +180,22 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string | null; onN
         })}
       </nav>
 
-      <div className="flex items-center gap-2 border-t border-line px-3 py-4">
+      {me && (
+        <div className="flex items-center gap-3 border-t border-line px-4 pt-4" title={me.email ?? undefined}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pineLight text-[12.5px] font-bold text-pine">
+            {initials(me.name) || "?"}
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[13px] font-semibold text-ink">{me.name}</p>
+            <p className="truncate text-[11.5px] text-muted">
+              {me.role === "admin" ? "Admin" : me.role}
+              {me.nip ? ` · ${me.nip}` : ""}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className={`flex items-center gap-2 px-3 py-4 ${me ? "" : "border-t border-line"}`}>
         <button
           type="button"
           onClick={handleLogout}
@@ -183,14 +212,23 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string | null; onN
 export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Identitas pengguna yang sedang masuk, ditampilkan di bawah menu.
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setMe(d?.user ?? null))
+      .catch(() => setMe(null));
+  }, []);
 
   const desktopSidebar = useMemo(
     () => (
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-panel md:flex">
-        <SidebarContent pathname={pathname} />
+        <SidebarContent pathname={pathname} me={me} />
       </aside>
     ),
-    [pathname],
+    [pathname, me],
   );
 
   return (
@@ -210,7 +248,7 @@ export default function AdminSidebar() {
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-ink/40" onClick={() => setMobileOpen(false)} />
           <aside className="absolute left-0 top-0 h-full w-64 bg-panel shadow-card">
-            <SidebarContent pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+            <SidebarContent pathname={pathname} me={me} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
