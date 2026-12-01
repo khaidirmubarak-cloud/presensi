@@ -275,19 +275,21 @@ satu pegawai cukup satu permintaan, tanpa mengambil seluruh daftar pegawai Sevim
 
 Penarikan dipusatkan di menu **Import -> Presensi Sevima** (`/admin/import/presensi-sevima`);
 halaman Presensi hanya menampilkan hasil akhirnya. Rentang s.d. 31 hari, ditarik per tanggal dari
-browser (bisa dihentikan; tanggal yang selesai tetap tersimpan), untuk pegawai yang **dicentang**
-atau tanpa centang semua pegawai yang diakui.
+browser (bisa dihentikan; tanggal yang selesai tetap tersimpan), hanya untuk pegawai yang
+**dicentang**.
+
+**Kebijakan (2026-12-01): penentuan manual.** Jam Sevima baru dihitung setelah pengelola
+kepegawaian memilih pegawai (yang diakui) dan tanggalnya lalu mengimpornya. Karena itu tidak ada
+penarikan massal "semua pegawai yang diakui" maupun terjadwal: endpoint cron
+`/api/internal/sevima-presensi` sudah dihapus, `syncSevimaPresensi` mewajibkan `employeeIds`, dan
+skrip CLI mewajibkan `--nip=`. Jangan memasang cron penarikan Sevima.
 
 Cara menjalankan (semua harus dari server yang IP-nya di-whitelist Sevima):
 
 1. Manual: menu Import -> Presensi Sevima -> "Pratinjau" (tidak menulis apa pun) lalu
    "Tarik & simpan" untuk rentang tanggal yang dipilih.
-2. Terjadwal (cron cPanel), mis. tiap jam 08:00-18:00 dan sekali 23:30:
-   ```
-   curl -s -X POST -H "x-internal-secret: $KINERJA_INTERNAL_SECRET" https://<domain-presensi>/api/internal/sevima-presensi
-   ```
-   Tanpa parameter = hari ini (WITA); `?from=YYYY-MM-DD&to=YYYY-MM-DD` maks 3 hari, `&dryRun=1` pratinjau.
-3. Backfill rentang panjang: `npm run sync:sevima-presensi -- 2026-11-01 2026-11-27 [--dry-run]`.
+2. Backfill rentang panjang di server (pegawai pilihan saja):
+   `npm run sync:sevima-presensi -- 2026-11-01 2026-11-27 --nip=NIP1,NIP2 [--dry-run]`.
 
 ## 3. Deploy ke VPS (cPanel)
 

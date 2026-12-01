@@ -211,16 +211,17 @@ export default function ImportPresensiSevimaPage() {
   }
 
   async function run(dryRun: boolean) {
-    if (rangeError) return;
+    if (rangeError || selected.size === 0) return;
     if (!dryRun) {
-      const target = selected.size > 0 ? `${selected.size} pegawai dicentang` : `semua ${totalDiakui} pegawai yang diakui`;
-      if (!confirm(`Tarik dan simpan presensi Sevima ${formatTanggal(from)} – ${formatTanggal(to)} untuk ${target}?`)) return;
+      const names = Array.from(selected.values());
+      const daftar = names.length <= 5 ? names.join(", ") : `${names.slice(0, 5).join(", ")} dan ${names.length - 5} lainnya`;
+      if (!confirm(`Tarik dan simpan presensi Sevima ${formatTanggal(from)} – ${formatTanggal(to)} untuk ${daftar}?`)) return;
     }
     stopRef.current = false;
     setRunError("");
     setResult(null);
     setBusy(dryRun ? "preview" : "sync");
-    const employeeIds = selected.size > 0 ? Array.from(selected.keys()) : undefined;
+    const employeeIds = Array.from(selected.keys());
     const totals = emptyTotals();
     let done = 0;
     try {
@@ -270,8 +271,7 @@ export default function ImportPresensiSevimaPage() {
   }
 
   const t = result?.totals;
-  const target =
-    selected.size > 0 ? `${selected.size} pegawai dicentang` : `semua pegawai yang diakui (${totalDiakui})`;
+  const target = `${selected.size} pegawai dicentang`;
 
   return (
     <div className="mx-auto w-full max-w-screen-2xl px-5 py-14 md:py-10 lg:px-10">
@@ -280,7 +280,8 @@ export default function ImportPresensiSevimaPage() {
         <h1 className="font-display font-extrabold text-[28px] leading-tight text-ink">Presensi Sevima</h1>
         <p className="mt-1.5 max-w-3xl text-[14px] text-muted">
           Tarik jam masuk/keluar dari aplikasi Sevima dan gabungkan dengan scan mesin fingerprint. Hanya pegawai yang
-          presensi Sevima-nya diakui yang ditarik dan dihitung. Hasil akhirnya tampil di menu{" "}
+          presensi Sevima-nya diakui yang bisa ditarik, dan jam Sevima hanya dihitung untuk pegawai dan tanggal yang
+          diimpor di sini oleh pengelola kepegawaian (tidak ada penarikan otomatis). Hasil akhirnya tampil di menu{" "}
           <Link href="/admin/presensi" className="font-semibold text-pine hover:underline">
             Presensi
           </Link>
@@ -327,7 +328,9 @@ export default function ImportPresensiSevimaPage() {
           ) : (
             <>
               {dates.length} hari ({formatTanggal(from)} – {formatTanggal(to)}) untuk <strong className="text-ink">{target}</strong>.
-              {selected.size === 0 && " Centang pegawai di tabel untuk menarik sebagian saja."}
+              {selected.size === 0 && (
+                <span className="text-amber-700"> Centang pegawai di tabel terlebih dahulu.</span>
+              )}
             </>
           )}
         </p>
@@ -336,7 +339,7 @@ export default function ImportPresensiSevimaPage() {
           <button
             type="button"
             onClick={() => run(true)}
-            disabled={busy !== null || !!rangeError}
+            disabled={busy !== null || !!rangeError || selected.size === 0}
             className="rounded-full border border-line bg-panel px-5 py-2.5 text-[13.5px] font-semibold text-ink hover:bg-pineLight transition-colors disabled:opacity-60"
           >
             {busy === "preview" ? "Memeriksa…" : "Pratinjau"}
@@ -344,7 +347,7 @@ export default function ImportPresensiSevimaPage() {
           <button
             type="button"
             onClick={() => run(false)}
-            disabled={busy !== null || !!rangeError}
+            disabled={busy !== null || !!rangeError || selected.size === 0}
             className="rounded-full bg-pine px-5 py-2.5 text-[13.5px] font-semibold text-white hover:opacity-90 transition-opacity disabled:opacity-60"
           >
             {busy === "sync" ? "Menarik data…" : "Tarik & simpan"}

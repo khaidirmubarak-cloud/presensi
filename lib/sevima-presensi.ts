@@ -85,8 +85,10 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 export async function syncSevimaPresensi(
   dates: string[],
-  // employeeIds: hanya pegawai ini (mis. yang dicentang admin); kosong = semua pegawai yang diakui.
-  opts: { dryRun?: boolean; employeeIds?: string[] } = {},
+  // employeeIds WAJIB: pegawai yang dipilih pengelola kepegawaian. Kebijakan: presensi Sevima
+  // hanya dihitung untuk pegawai + tanggal yang diputuskan manual -- tidak ada penarikan
+  // massal "semua pegawai yang diakui" maupun terjadwal (endpoint cron sudah dihapus).
+  opts: { dryRun?: boolean; employeeIds: string[] },
 ): Promise<SevimaPresensiSyncResult> {
   const dryRun = !!opts.dryRun;
   const result: SevimaPresensiSyncResult = {
@@ -115,12 +117,11 @@ export async function syncSevimaPresensi(
     sevima_id: number | null;
     sevima_presensi_allowed: number;
   };
-  const ids = opts.employeeIds && opts.employeeIds.length > 0 ? opts.employeeIds : null;
+  const ids = [...new Set(opts.employeeIds ?? [])];
+  if (ids.length === 0) throw new Error("Pilih minimal satu pegawai untuk ditarik presensi Sevima-nya.");
   const local = await query<LocalRow>(
-    `SELECT id, name, finger_id, sevima_id, sevima_presensi_allowed FROM employees WHERE ${
-      ids ? `id IN (${ids.map(() => "?").join(",")})` : "sevima_presensi_allowed = 1"
-    }`,
-    ids ?? [],
+    `SELECT id, name, finger_id, sevima_id, sevima_presensi_allowed FROM employees WHERE id IN (${ids.map(() => "?").join(",")})`,
+    ids,
   );
 
   const candidates: LocalRow[] = [];
