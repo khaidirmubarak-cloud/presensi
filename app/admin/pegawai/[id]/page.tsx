@@ -144,6 +144,11 @@ export default function PegawaiDetailPage() {
   const [fingerError, setFingerError] = useState("");
   const [fingerMessage, setFingerMessage] = useState("");
 
+  // Hak akses aplikasi presensi (role admin) -- /api/admin/pegawai/[id]/role.
+  const [roleBusy, setRoleBusy] = useState(false);
+  const [roleError, setRoleError] = useState("");
+  const [roleMessage, setRoleMessage] = useState("");
+
   // Pengakuan presensi aplikasi Sevima -- /api/admin/pegawai/[id]/sevima-presensi.
   const [sevimaBusy, setSevimaBusy] = useState(false);
   const [sevimaError, setSevimaError] = useState("");
@@ -322,6 +327,38 @@ export default function PegawaiDetailPage() {
     }
   }
 
+  async function handleSetAdmin(admin: boolean) {
+    const msg = admin
+      ? `Jadikan ${form.name} admin aplikasi presensi? Ia bisa mengelola seluruh data pegawai, presensi, tukin, dan uang makan.`
+      : `Cabut hak admin ${form.name}? Ia tidak bisa lagi masuk ke aplikasi presensi.`;
+    if (!confirm(msg)) return;
+    setRoleError("");
+    setRoleMessage("");
+    setRoleBusy(true);
+    try {
+      const res = await fetch(`/api/admin/pegawai/${params.id}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        setRoleError(data?.error || "Gagal mengubah hak akses.");
+        return;
+      }
+      setForm((f) => ({ ...f, role: data.role }));
+      setRoleMessage(
+        admin
+          ? "Sekarang admin. Ia bisa masuk ke aplikasi presensi dengan akun SIAKAD, Google, atau WhatsApp + password."
+          : "Hak admin dicabut.",
+      );
+    } catch {
+      setRoleError("Terjadi kesalahan jaringan.");
+    } finally {
+      setRoleBusy(false);
+    }
+  }
+
   async function handleToggleSevima(allowed: boolean) {
     setSevimaError("");
     setSevimaMessage("");
@@ -437,6 +474,35 @@ export default function PegawaiDetailPage() {
         </Link>
         <h1 className="font-display font-extrabold text-[28px] leading-tight text-ink mt-2">{form.name}</h1>
       </header>
+
+      <section className="rounded-card bg-panel border border-line p-5 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Hak akses aplikasi presensi</p>
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
+              form.role === "admin" ? "bg-emerald-100 text-emerald-800" : "bg-pineLight text-muted"
+            }`}
+          >
+            {form.role === "admin" ? "Admin" : "Pegawai"}
+          </span>
+        </div>
+        <p className="text-[12.5px] text-muted mb-4">
+          Admin dapat masuk ke aplikasi ini (presensi & kepegawaian) dengan akun SIAKAD, Google, atau nomor WhatsApp +
+          password. Pegawai biasa hanya memakai Laporan Kinerja Harian.
+        </p>
+        <button
+          type="button"
+          onClick={() => handleSetAdmin(form.role !== "admin")}
+          disabled={roleBusy}
+          className={`rounded-full border border-line px-5 py-2.5 text-[13.5px] font-semibold transition-colors disabled:opacity-60 ${
+            form.role === "admin" ? "text-red-700 hover:bg-red-50" : "bg-pineLight text-ink hover:bg-pineLight"
+          }`}
+        >
+          {roleBusy ? "Menyimpan…" : form.role === "admin" ? "Cabut admin" : "Set admin"}
+        </button>
+        {roleError && <p className="mt-3 text-[13px] text-red-700">{roleError}</p>}
+        {roleMessage && <p className="mt-3 text-[13px] text-cardGreenDark">{roleMessage}</p>}
+      </section>
 
       <form onSubmit={handleSaveAkun} className="rounded-card bg-panel border border-line p-5 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">

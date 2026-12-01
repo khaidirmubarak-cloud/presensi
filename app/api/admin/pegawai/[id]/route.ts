@@ -12,6 +12,7 @@ type PegawaiDetail = {
   nip: string | null;
   department: string | null;
   status: string;
+  role: string;
   phone_number: string | null;
   finger_id: number | null;
   sevima_presensi_allowed: number;
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   const pegawai = await queryOne<PegawaiDetail>(
     `SELECT
-       e.id, e.name, e.nip, e.department, e.status, e.phone_number, e.finger_id, e.sevima_presensi_allowed,
+       e.id, e.name, e.nip, e.department, e.status, e.role, e.phone_number, e.finger_id, e.sevima_presensi_allowed,
        p.legacy_id_user, p.nip_lama, p.nidn, p.bank_account_no, p.npwp,
        p.birth_date, p.photo_url,
        p.rank_id, p.unit_id, p.job_class_id, p.functional_position_id, p.tukin_nonpns_grade_id,

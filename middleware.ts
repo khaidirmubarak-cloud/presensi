@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySession } from "./lib/auth";
+import { SESSION_COOKIE_NAME, verifySession } from "./lib/session";
 
 const PUBLIC_PATHS = ["/login"];
-const PUBLIC_API_PATHS = ["/api/login", "/api/logout"];
+const PUBLIC_API_PATHS = ["/api/login", "/api/logout", "/api/auth/google", "/api/auth/google/callback", "/api/auth/providers"];
 
 // Sama seperti dashboard-kinerja: nginx cPanel duduk sebagai reverse proxy cache di
 // depan Passenger, tanpa header ini response per-pegawai bisa ke-cache dan disajikan

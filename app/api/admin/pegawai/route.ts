@@ -12,6 +12,7 @@ type PegawaiRow = {
   nip: string | null;
   department: string | null;
   status: string;
+  role: string;
   phone_number: string | null;
   finger_id: number | null;
   employee_category: string | null;
@@ -58,6 +59,10 @@ export async function GET(req: NextRequest) {
   if (finger === "kosong") {
     conditions.push("e.finger_id IS NULL");
   }
+  // role=admin -> hanya admin aplikasi presensi
+  if (searchParams.get("role") === "admin") {
+    conditions.push("e.role = 'admin'");
+  }
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const countRow = await queryOne<{ total: number }>(
@@ -68,7 +73,7 @@ export async function GET(req: NextRequest) {
 
   const pegawai = await query<PegawaiRow>(
     `SELECT
-       e.id, e.name, e.nip, e.department, e.status, e.phone_number, e.finger_id,
+       e.id, e.name, e.nip, e.department, e.status, e.role, e.phone_number, e.finger_id,
        p.employee_category, p.employment_status,
        r.code AS rank_code,
        u.name AS unit_name,

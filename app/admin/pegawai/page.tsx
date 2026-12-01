@@ -10,6 +10,7 @@ type Pegawai = {
   nip: string | null;
   department: string | null;
   status: string;
+  role: string;
   phone_number: string | null;
   finger_id: number | null;
   employee_category: string | null;
@@ -45,6 +46,7 @@ export default function AdminPegawaiPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
   const [fingerFilter, setFingerFilter] = useState("");
+  const [adminOnly, setAdminOnly] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -63,6 +65,7 @@ export default function AdminPegawaiPage() {
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (category) params.set("category", category);
     if (fingerFilter) params.set("finger", fingerFilter);
+    if (adminOnly) params.set("role", "admin");
     params.set("page", String(page));
     params.set("pageSize", String(pageSize));
 
@@ -74,7 +77,7 @@ export default function AdminPegawaiPage() {
         setCategories(d.categories ?? []);
       })
       .finally(() => setLoading(false));
-  }, [debouncedSearch, category, fingerFilter, page, pageSize]);
+  }, [debouncedSearch, category, fingerFilter, adminOnly, page, pageSize]);
 
   useEffect(() => {
     loadPegawai();
@@ -291,6 +294,18 @@ export default function AdminPegawaiPage() {
               <option value="">Semua ID finger</option>
               <option value="kosong">Tanpa ID finger</option>
             </select>
+            <label className="flex items-center gap-1.5 text-[12.5px] text-ink">
+              <input
+                type="checkbox"
+                checked={adminOnly}
+                onChange={(e) => {
+                  setAdminOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="h-4 w-4"
+              />
+              Hanya admin
+            </label>
             <label className="flex items-center gap-1.5 text-[12.5px] text-muted">
               Tampilkan
               <select
@@ -315,7 +330,7 @@ export default function AdminPegawaiPage() {
           <p className="text-[14px] text-muted">Memuat…</p>
         ) : pegawai.length === 0 ? (
           <p className="text-[14px] text-muted">
-            {debouncedSearch || category || fingerFilter ? "Tidak ada pegawai yang cocok." : "Belum ada pegawai."}
+            {debouncedSearch || category || fingerFilter || adminOnly ? "Tidak ada pegawai yang cocok." : "Belum ada pegawai."}
           </p>
         ) : (
           <div className="rounded-card border border-line bg-panel shadow-card overflow-hidden overflow-x-auto">
@@ -336,7 +351,14 @@ export default function AdminPegawaiPage() {
               <tbody>
                 {pegawai.map((p) => (
                   <tr key={p.id} className="border-t border-line">
-                    <td className="px-4 py-2.5 text-ink">{p.name}</td>
+                    <td className="px-4 py-2.5 text-ink">
+                      {p.name}
+                      {p.role === "admin" && (
+                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
+                          Admin
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-muted">{p.nip ?? "-"}</td>
                     <td className="px-4 py-2.5">
                       {p.finger_id !== null ? (

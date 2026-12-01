@@ -74,8 +74,18 @@ mariadb -u <user> -p <database> < sql/005_leave.sql
 ```bash
 npm run dev
 ```
-Buka http://localhost:3000 -- login pakai kredensial `employees` yang sama dengan
-dashboard-kinerja (nomor WhatsApp + password), akun harus `role='admin'`.
+Buka http://localhost:3000 -- hanya akun `role='admin'` yang bisa masuk, dengan salah satu cara:
+
+- **Akun SIAKAD** (email + password, diverifikasi ke Sevima `siakadcloud/v1/user/login`,
+  NIP/NIDN dicocokkan ke `employees` -- sama seperti LKH). Butuh `SEVIMA_*` dan IP server di
+  whitelist Sevima (tidak bisa dicoba dari lokal).
+- **Masuk dengan Google** -- email Google dicocokkan ke `employee_login_emails` (diisi sync
+  Sevima, login SIAKAD sebelumnya, atau admin di detail pegawai). Butuh `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET`, `APP_URL`, dan redirect URI `${APP_URL}/api/auth/google/callback`
+  terdaftar di Google Cloud Console (boleh OAuth client yang sama dengan dashboard-kinerja).
+- Cadangan: nomor WhatsApp + password lokal (`password_hash`) untuk admin yang sudah punya.
+
+Menjadikan pegawai admin (belum ada UI): `UPDATE employees SET role='admin' WHERE nip='...'`.
 
 ## 2. Migrasi data dari cobakinerja (sekali jalan)
 
