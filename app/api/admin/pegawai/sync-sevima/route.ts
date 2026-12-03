@@ -4,6 +4,7 @@ import { query, execute } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { fetchSevimaEmployees } from "../../../../../lib/sevima";
 import { cleanNip } from "../../../../../lib/nip";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 // baris existing, supaya pegawai yang sudah klaim akun (phone_number/password_hash terisi)
 // atau sudah dilengkapi profilnya tidak tersentuh. Data kepegawaian (golongan/unit/dst.)
 // tetap dilengkapi admin lewat halaman detail pegawai.
-export async function POST() {
+async function handlePOST() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -228,3 +229,6 @@ export async function POST() {
     sevimaIdsSaved,
   });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

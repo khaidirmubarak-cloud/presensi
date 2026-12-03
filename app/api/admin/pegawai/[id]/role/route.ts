@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
 // Jadikan / cabut admin aplikasi presensi (employees.role 'admin' <-> 'pegawai').
 // Admin bisa masuk lewat akun SIAKAD, Google, atau WA + password (lihat app/api/login).
 // Pengaman: tidak bisa mencabut diri sendiri, dan admin terakhir tidak bisa dicabut.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -35,3 +36,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   await execute("UPDATE employees SET role = ? WHERE id = ?", [role, params.id]);
   return NextResponse.json({ role });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);

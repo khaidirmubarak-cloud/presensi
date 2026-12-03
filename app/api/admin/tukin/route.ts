@@ -10,6 +10,7 @@ import {
   type SalaryScale,
 } from "../../../../lib/tukin";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../lib/finger";
+import { withAudit } from "../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -130,7 +131,7 @@ export async function GET(req: NextRequest) {
   });
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -338,3 +339,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ period, calculated: results.length, skipped });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

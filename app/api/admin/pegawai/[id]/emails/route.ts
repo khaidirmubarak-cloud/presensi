@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../../../lib/db";
 import { listLoginEmails } from "../../../../../../lib/login-emails";
 import { getSession } from "../../../../../../lib/auth";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   return NextResponse.json({ emails: await listLoginEmails(params.id) });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePOST(req: NextRequest, { params }: { params: { id: string } }) {
   const denied = await requireAdmin();
   if (denied) return denied;
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({ emails: await listLoginEmails(params.id) }, { status: 201 });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+async function handleDELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const denied = await requireAdmin();
   if (denied) return denied;
 
@@ -75,3 +76,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
   return NextResponse.json({ emails: await listLoginEmails(params.id) });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);
+export const DELETE = withAudit(handleDELETE);

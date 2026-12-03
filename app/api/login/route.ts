@@ -13,7 +13,30 @@ import {
   clearAttempts,
 } from "../../../lib/loginIdentity";
 
+import { logActivity } from "../../../lib/audit";
+
 export const dynamic = "force-dynamic";
+
+// Catat percobaan login admin ke log aktivitas (berhasil maupun gagal).
+function logLogin(
+  req: NextRequest,
+  via: "SIAKAD" | "WhatsApp",
+  who: { id: string; name: string } | null,
+  identifier: string,
+  error?: string,
+) {
+  return logActivity({
+    adminId: who?.id ?? null,
+    adminName: who?.name ?? null,
+    action: error ? "auth.login_gagal" : "auth.login",
+    label: error ? `Login gagal (${via})` : `Login (${via})`,
+    target: identifier,
+    statusCode: error ? 401 : 200,
+    success: !error,
+    details: error ? { alasan: error } : undefined,
+    req,
+  });
+}
 
 const NOT_ADMIN = "Akun ini tidak punya akses ke aplikasi kepegawaian.";
 
@@ -29,7 +52,7 @@ export async function POST(req: NextRequest) {
   const password = typeof body?.password === "string" ? body.password : "";
 
   if (typeof body?.identifier === "string") {
-    return loginSiakad(body.identifier.trim().toLowerCase(), password, ip);
+    return loginSiakad(req, body.identifier.trim().toLowerCase(), password, ip);
   }
 
   const phoneRaw = typeof body?.phone_number === "string" ? body.phone_number.trim() : "";
@@ -58,14 +81,17 @@ export async function POST(req: NextRequest) {
 
   if (!employee || employee.status !== "active" || !employee.password_hash) {
     recordFailedAttempt(limitKey);
+    await logLogin(req, "WhatsApp", employee, phoneNumber, "Nomor tidak terdaftar/aktif atau belum punya password");
     return NextResponse.json({ error: "Nomor atau password salah." }, { status: 401 });
   }
   if (employee.role !== "admin") {
+    await logLogin(req, "WhatsApp", employee, phoneNumber, "Bukan admin");
     return NextResponse.json({ error: NOT_ADMIN }, { status: 403 });
   }
   const valid = await verifyPassword(password, employee.password_hash);
   if (!valid) {
     recordFailedAttempt(limitKey);
+    await logLogin(req, "WhatsApp", employee, phoneNumber, "Password salah");
     return NextResponse.json({ error: "Nomor atau password salah." }, { status: 401 });
   }
 
@@ -77,10 +103,11 @@ export async function POST(req: NextRequest) {
     role: employee.role,
   });
   setSessionCookie(token);
+  await logLogin(req, "WhatsApp", employee, phoneNumber);
   return NextResponse.json({ message: "Login berhasil.", name: employee.name });
 }
 
-async function loginSiakad(identifier: string, password: string, ip: string) {
+async function loginSiakad(req: NextRequest, identifier: string, password: string, ip: string) {
   if (!identifier || !password) {
     return NextResponse.json({ error: "Email akun SIAKAD dan password wajib diisi." }, { status: 400 });
   }
@@ -101,6 +128,7 @@ async function loginSiakad(identifier: string, password: string, ip: string) {
   if (!result.ok) {
     if (result.reason === "invalid") {
       recordFailedAttempt(limitKey);
+      await logLogin(req, "SIAKAD", null, identifier, "Email/password SIAKAD salah");
       return NextResponse.json({ error: "Email atau password akun SIAKAD salah." }, { status: 401 });
     }
     if (result.reason === "inactive") {
@@ -134,6 +162,7 @@ async function loginSiakad(identifier: string, password: string, ip: string) {
   }
   if (!isAdmin(match)) {
     clearAttempts(limitKey);
+    await logLogin(req, "SIAKAD", match, identifier, "Bukan admin");
     return NextResponse.json({ error: NOT_ADMIN }, { status: 403 });
   }
 
@@ -146,5 +175,6 @@ async function loginSiakad(identifier: string, password: string, ip: string) {
 
   clearAttempts(limitKey);
   await startSession(match);
+  await logLogin(req, "SIAKAD", match, identifier);
   return NextResponse.json({ message: "Login berhasil.", name: match.name });
 }

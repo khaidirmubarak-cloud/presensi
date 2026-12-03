@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { buildMealReportPdf, buildMealReportExcel, type MealReportRow } from "../../../../../lib/uang-makan-export";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ type Row = {
 // (app/api/admin/tukin/export/route.ts): angka dibaca dari meal_allowance_calculations
 // (hasil tombol "Hitung Uang Makan"), pilihan pegawai lewat employeeIds, atau semua yang
 // cocok dengan pencarian saat ini.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -98,3 +99,6 @@ export async function POST(req: NextRequest) {
     },
   });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

@@ -10,6 +10,7 @@ import {
   type TukinReportRow,
 } from "../../../../../lib/tukin-export";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../../lib/finger";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ type EmployeeRow = {
 // app/api/admin/tukin/route.ts POST) supaya selalu identik dengan tabel /admin/tukin --
 // cuma breakdown 11 kategori (TK/I/C5/TL1-4/PSW1-4) yang dihitung ulang fresh dari
 // presensi/cuti bulan itu (tidak tersimpan di tukin_calculations).
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -250,3 +251,6 @@ export async function POST(req: NextRequest) {
     },
   });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

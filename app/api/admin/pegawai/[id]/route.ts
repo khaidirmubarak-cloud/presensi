@@ -3,6 +3,7 @@ import { queryOne, execute } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { getFingerInfo } from "../../../../../lib/finger";
 import { cleanNip, cleanNipSql } from "../../../../../lib/nip";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 // ./akun/route.ts dengan aturan pengamannya sendiri; password_hash/registration_token tetap
 // domain alur klaim-akun/aktivasi WA di dashboard-kinerja. Endpoint ini cuma mengubah
 // name/nip/department dan meng-upsert seluruh field HR ke employee_profiles.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -208,7 +209,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // jadi tanpa cek eksplisit ini laporan kinerja pegawai akan diam-diam kehilangan pemiliknya.
 // Tabel lain (cuti, tukin, uang makan, RHK, dst.) pakai FK biasa dan otomatis menolak hapus.
 // Pegawai yang sudah berhenti/pindah cukup diset "Nonaktif" di Status kepegawaian.
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+async function handleDELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -253,3 +254,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
 
   return NextResponse.json({ ok: true });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);
+export const DELETE = withAudit(handleDELETE);

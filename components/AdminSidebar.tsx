@@ -43,6 +43,10 @@ const GROUPS: NavGroup[] = [
     items: [{ href: "/admin/import/presensi-sevima", label: "Presensi Sevima" }],
   },
   {
+    label: "Sistem",
+    items: [{ href: "/admin/log-aktivitas", label: "Log Aktivitas" }],
+  },
+  {
     label: "Data Master",
     items: [
       { href: "/admin/master/golongan", label: "Golongan" },

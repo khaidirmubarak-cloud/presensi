@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GOOGLE_STATE_COOKIE, exchangeGoogleCode, googleEnabled } from "../../../../../lib/googleAuth";
 import { findEmployeeByLoginEmail, isAdmin, startSession } from "../../../../../lib/loginIdentity";
+import { logActivity } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,29 @@ export async function GET(req: NextRequest) {
   if (!google) return fail("google_gagal");
 
   const employee = await findEmployeeByLoginEmail(google.email);
-  if (!employee) return fail("google_tidak_terdaftar");
-  if (!isAdmin(employee)) return fail("bukan_admin");
+  const log = (error?: string) =>
+    logActivity({
+      adminId: employee?.id ?? null,
+      adminName: employee?.name ?? null,
+      action: error ? "auth.login_gagal" : "auth.login",
+      label: error ? "Login gagal (Google)" : "Login (Google)",
+      target: google.email,
+      statusCode: error ? 401 : 200,
+      success: !error,
+      details: error ? { alasan: error } : undefined,
+      req,
+    });
+  if (!employee) {
+    await log("Email Google tidak terdaftar");
+    return fail("google_tidak_terdaftar");
+  }
+  if (!isAdmin(employee)) {
+    await log("Bukan admin");
+    return fail("bukan_admin");
+  }
 
   await startSession(employee);
+  await log();
   const res = NextResponse.redirect(`${appUrl}/admin`);
   res.cookies.delete(GOOGLE_STATE_COOKIE);
   return res;

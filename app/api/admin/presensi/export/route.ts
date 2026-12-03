@@ -12,6 +12,7 @@ import {
   type LeaveTypeInfo,
 } from "../../../../../lib/presensi-export";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../../lib/finger";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ type EmployeeRow = {
 // Cetak rekap presensi 1 bulan untuk banyak pegawai sekaligus (PDF/Excel) -- bulk-fetch +
 // computeDailyStatus yang sama seperti app/api/admin/tukin/route.ts (POST) dan
 // app/api/admin/presensi/[employeeId]/route.ts, cuma digabung untuk N pegawai x 1 bulan.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -233,3 +234,6 @@ export async function POST(req: NextRequest) {
     },
   });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

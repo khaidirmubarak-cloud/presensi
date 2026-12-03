@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // kepegawaian, lihat SCAN_EMPLOYEE_JOIN di lib/finger.ts). Hanya mengubah status -- tidak
 // menarik data. Penarikan dipusatkan di menu Import > Presensi Sevima (pratinjau dulu, lalu
 // simpan). Mencabut tidak menghapus data: scan Sevima yang tersimpan hanya tidak dihitung lagi.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -29,3 +30,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   return NextResponse.json({ sevima_presensi_allowed: allowed ? 1 : 0, hasFinger: employee.finger_id !== null });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);

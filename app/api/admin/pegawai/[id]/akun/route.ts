@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
 import { normalizePhoneNumber } from "../../../../../../lib/phone";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // pegawai biasanya menghubungkannya sendiri (kartu "Hubungkan WhatsApp" di dashboard-kinerja).
 // Untuk admin: mengisi nomor = langsung aktif (status 'active', webhook menerima laporan dari
 // nomor itu), mengosongkan = nonaktifkan pengiriman LKH lewat WA (status 'pending').
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -52,3 +53,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   return NextResponse.json({ akun: { phone_number: phoneNumber, status }, reset: false });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);

@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
 import { getFingerInfo, parseFingerId } from "../../../../../../lib/finger";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
 // Simpan/kosongkan ID finger pegawai. employees.finger_id UNIQUE -- ID yang sudah dipakai
 // pegawai lain ditolak dengan menyebut pemakainya, supaya admin memutuskan sendiri siapa
 // yang benar (kosongkan dulu di pegawai lain), bukan dipindah diam-diam.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -45,3 +46,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   return NextResponse.json({ finger_id: fingerId, info: fingerId !== null ? await getFingerInfo(fingerId) : null });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);

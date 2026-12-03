@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { execute } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { validateDocumentFile, uploadDocumentToKinerja } from "../../../../../lib/kinerja-notify";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ const ALLOWED_STATUS = ["pengajuan", "disetujui", "ditolak"];
 
 // PATCH dipakai untuk Setujui/Tolak (JSON, cuma { status }) maupun edit penuh dari form
 // (multipart/form-data, karena bisa sekalian ganti dokumen).
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -133,7 +134,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+async function handleDELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -144,3 +145,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
   return NextResponse.json({ ok: true });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);
+export const DELETE = withAudit(handleDELETE);

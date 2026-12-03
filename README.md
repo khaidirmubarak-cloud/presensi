@@ -402,3 +402,23 @@ disentuh.
   atas), `attendance_pings` (WA) cuma dipakai kalau hari itu tidak ada scan mesin sama
   sekali. `fingerprint_scans.finger_id` sengaja **tanpa FK keras** ke `employees` supaya
   scan baru dari tool sinkron tidak pernah ditolak insert-nya.
+
+## Log aktivitas admin
+
+Menu **Sistem -> Log Aktivitas** (`/admin/log-aktivitas`) menampilkan siapa melakukan apa dan
+kapan. Tabel `admin_activity_logs` (`sql/014_admin_activity_logs.sql`, **jalankan sebelum deploy**
+versi ini -- tanpa tabel itu aksi admin tetap jalan, hanya lognya gagal ditulis dan muncul di
+console).
+
+- Semua endpoint admin yang mengubah data atau mencetak (POST/PATCH/PUT/DELETE di
+  `app/api/admin/**`) diekspor lewat `withAudit(handleX)` (`lib/audit.ts`). Endpoint baru WAJIB
+  ikut dibungkus; tambahkan labelnya di `ROUTES` (tanpa entri, label otomatis "Tambah/Ubah/Hapus
+  <path>").
+- Yang dicatat: admin, label aksi, objek (nama pegawai/periode/tanggal, dibaca SEBELUM handler
+  supaya data yang dihapus masih bernama), isian yang dikirim (kunci berisi pass/secret/token/hash
+  disembunyikan, maks 4000 karakter), kode status & berhasil/gagal (+ pesan error), IP, perangkat.
+- Pratinjau import Sevima (`dryRun`) tidak dicatat. Import Sevima tercatat per tanggal (klien
+  menarik satu tanggal per permintaan).
+- Login (SIAKAD/Google/WhatsApp, berhasil & gagal) dan logout juga dicatat.
+- Log hanya berisi kejadian setelah fitur dipasang; tidak menyimpan nilai lama sebelum diubah.
+

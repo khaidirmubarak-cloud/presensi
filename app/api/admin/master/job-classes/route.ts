@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne, execute } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function GET() {
   return NextResponse.json({ jobClasses });
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -41,3 +42,6 @@ export async function POST(req: NextRequest) {
   await execute("INSERT INTO job_classes (id, name, base_amount) VALUES (?, ?, ?)", [id, name, baseAmount]);
   return NextResponse.json({ jobClass: { id, name, base_amount: baseAmount } }, { status: 201 });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

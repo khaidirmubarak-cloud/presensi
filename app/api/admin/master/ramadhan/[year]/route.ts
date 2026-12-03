@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
+import { withAudit } from "../../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(req: NextRequest, { params }: { params: { year: string } }) {
+async function handlePATCH(req: NextRequest, { params }: { params: { year: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -26,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { year: stri
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { year: string } }) {
+async function handleDELETE(req: NextRequest, { params }: { params: { year: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -37,3 +38,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { year: str
   }
   return NextResponse.json({ ok: true });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);
+export const DELETE = withAudit(handleDELETE);

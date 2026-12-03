@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryOne, execute } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
+import { withAudit } from "../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET() {
   return NextResponse.json({ settings });
 }
 
-export async function PATCH(req: NextRequest) {
+async function handlePATCH(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -29,3 +30,6 @@ export async function PATCH(req: NextRequest) {
   await execute("UPDATE tukin_settings SET alpa_deduction_percent = ? WHERE id = 1", [percent]);
   return NextResponse.json({ ok: true });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const PATCH = withAudit(handlePATCH);

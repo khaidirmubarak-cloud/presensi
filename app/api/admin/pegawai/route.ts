@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { query, queryOne, execute } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
 import { cleanNip, cleanNipSql } from "../../../../lib/nip";
+import { withAudit } from "../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
 // Create dasar (nama+NIP saja, status akun 'pending' sampai pegawai klaim akun lewat WA di
 // dashboard Laporan Kinerja Harian) -- onboarding penuh
 // (golongan/unit/jabatan/dst.) terjadi di halaman detail setelah baris ini dibuat.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -169,3 +170,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ pegawai: { id, name, nip } }, { status: 201 });
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../../lib/auth";
 import { listDates, syncSevimaPresensi, todayWita } from "../../../../../lib/sevima-presensi";
+import { withAudit } from "../../../../../lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // untuk rentang panjang pakai `npm run sync:sevima-presensi` di server.
 const MAX_ADMIN_DAYS = 3;
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -53,3 +54,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Gagal menarik presensi dari Sevima: ${detail}` }, { status: 502 });
   }
 }
+
+// Log aktivitas admin (lib/audit.ts).
+export const POST = withAudit(handlePOST);
