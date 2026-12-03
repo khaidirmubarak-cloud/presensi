@@ -43,10 +43,6 @@ const GROUPS: NavGroup[] = [
     items: [{ href: "/admin/import/presensi-sevima", label: "Presensi Sevima" }],
   },
   {
-    label: "Sistem",
-    items: [{ href: "/admin/log-aktivitas", label: "Log Aktivitas" }],
-  },
-  {
     label: "Data Master",
     items: [
       { href: "/admin/master/golongan", label: "Golongan" },
@@ -66,6 +62,10 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/master/jenis-cuti", label: "Jenis Cuti" },
       { href: "/admin/master/potongan-tukin", label: "Potongan Tukin" },
     ],
+  },
+  {
+    label: "Sistem",
+    items: [{ href: "/admin/log-aktivitas", label: "Log Aktivitas" }],
   },
 ];
 

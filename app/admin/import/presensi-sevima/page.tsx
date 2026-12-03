@@ -283,7 +283,7 @@ export default function ImportPresensiSevimaPage() {
       <header className="mb-8">
         <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Import</p>
         <h1 className="font-display font-extrabold text-[28px] leading-tight text-ink">Presensi Sevima</h1>
-        <p className="mt-1.5 max-w-3xl text-[14px] text-muted">
+        <p className="mt-1.5 text-[14px] text-muted">
           Tarik presensi dari Aplikasi Sevima bagi pegawai yang sudah terhubung dengan presensi pada SIM Kepegawaian
           Sevima
         </p>
