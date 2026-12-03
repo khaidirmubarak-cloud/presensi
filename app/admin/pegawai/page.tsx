@@ -55,6 +55,10 @@ export default function AdminPegawaiPage() {
   const [nip, setNip] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Tambah pegawai manual hanya lewat tombol + dialog (bukan form terbuka) supaya tidak
+  // dipakai untuk pegawai yang seharusnya masuk lewat "Sync dari Sevima" (rawan data ganda).
+  const [addOpen, setAddOpen] = useState(false);
+  const [addMessage, setAddMessage] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
   const [syncError, setSyncError] = useState("");
@@ -127,14 +131,22 @@ export default function AdminPegawaiPage() {
         return;
       }
 
+      setAddMessage(`${name.trim()} ditambahkan. Lengkapi datanya di halaman detail pegawai.`);
       setName("");
       setNip("");
+      setAddOpen(false);
       loadPegawai();
     } catch {
       setError("Terjadi kesalahan jaringan.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function openAdd() {
+    setError("");
+    setAddMessage("");
+    setAddOpen(true);
   }
 
   async function handleSyncSevima() {
@@ -177,9 +189,18 @@ export default function AdminPegawaiPage() {
   return (
     <div className="mx-auto w-full max-w-screen-2xl px-5 py-14 md:py-10 lg:px-10">
 
-      <header className="mb-8">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-[28px] leading-tight text-ink">Data Pegawai</h1>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="rounded-full border border-line bg-panel px-4 py-2 text-[13px] font-semibold text-ink shadow-soft hover:bg-pineLight transition-colors"
+        >
+          + Tambah pegawai manual
+        </button>
       </header>
+
+      {addMessage && <p className="-mt-4 mb-6 text-[13px] text-cardGreenDark">{addMessage}</p>}
 
       <section className="rounded-card bg-panel border border-line shadow-card p-5 mb-6">
         <p className="font-mono text-[11px] uppercase tracking-wide text-muted mb-3">
@@ -239,46 +260,67 @@ export default function AdminPegawaiPage() {
         </button>
       </section>
 
-      <section className="rounded-card bg-panel border border-line shadow-card p-5 mb-10">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-muted mb-4">
-          Tambah pegawai baru
-        </p>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <label className="block">
-            <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Nama lengkap</span>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
-            />
-          </label>
-
-          <label className="block">
-            <span className="block text-[12.5px] font-semibold text-ink mb-1.5">NIP</span>
-            <input
-              type="text"
-              required
-              value={nip}
-              onChange={(e) => setNip(e.target.value)}
-              className="w-full rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
-            />
-          </label>
-
-          <div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-full bg-cardGreen px-5 py-2.5 text-[13.5px] font-semibold text-canvas hover:bg-cardGreenDark transition-colors disabled:opacity-60"
-            >
-              {submitting ? "Menyimpan…" : "Tambah pegawai"}
-            </button>
+      {addOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4" onClick={() => !submitting && setAddOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tambah-pegawai-judul"
+            className="w-full max-w-md rounded-card border border-line bg-panel p-5 shadow-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p id="tambah-pegawai-judul" className="font-display text-[18px] font-bold text-ink">
+              Tambah pegawai manual
+            </p>
+            <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">
+              Pegawai yang terdaftar di Sevima <strong>jangan</strong> ditambahkan di sini — gunakan{" "}
+              <strong>Sync dari Sevima</strong> agar tidak terjadi data ganda. Fitur ini hanya untuk pegawai yang
+              belum ada di Sevima. Cari dulu nama/NIP-nya di daftar pegawai.
+            </div>
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+              <label className="block">
+                <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Nama lengkap</span>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+                />
+              </label>
+              <label className="block">
+                <span className="block text-[12.5px] font-semibold text-ink mb-1.5">NIP</span>
+                <input
+                  type="text"
+                  required
+                  value={nip}
+                  onChange={(e) => setNip(e.target.value)}
+                  className="w-full rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
+                />
+              </label>
+              {error && <p className="text-[13px] text-red-700">{error}</p>}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(false)}
+                  disabled={submitting}
+                  className="rounded-full border border-line px-5 py-2.5 text-[13.5px] font-semibold text-ink hover:bg-pineLight transition-colors disabled:opacity-60"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-full bg-cardGreen px-5 py-2.5 text-[13.5px] font-semibold text-canvas hover:bg-cardGreenDark transition-colors disabled:opacity-60"
+                >
+                  {submitting ? "Menyimpan…" : "Tambah pegawai"}
+                </button>
+              </div>
+            </form>
           </div>
-
-          {error && <p className="sm:col-span-3 text-[13px] text-red-700">{error}</p>}
-        </form>
-      </section>
+        </div>
+      )}
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
