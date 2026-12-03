@@ -271,6 +271,11 @@ export default function ImportPresensiSevimaPage() {
   }
 
   const t = result?.totals;
+  // Penyimpanan selesai (bukan pratinjau, tidak sedang berjalan, tanpa error jaringan/server):
+  // hijau kalau semua beres dan ada jam tersimpan, kuning kalau ada yang gagal atau kosong.
+  const saveDone = !!result && !result.dryRun && !busy && !runError;
+  const savedOk = saveDone && !!t && t.gagal === 0 && t.jamBaru + t.jamSudahAda > 0;
+  const savedWarn = saveDone && !savedOk;
   const target = `${selected.size} pegawai dicentang`;
 
   return (
@@ -386,11 +391,45 @@ export default function ImportPresensiSevimaPage() {
         {runError && <p className="mt-3 text-[13px] text-red-700">{runError}</p>}
 
         {result && t && (
-          <div className="mt-4 rounded-xl border border-line bg-pineLight/40 p-4">
-            <p className="text-[13px] font-semibold text-ink">
-              {result.dryRun ? "Pratinjau — belum disimpan" : "Hasil tarik"}
-              {busy ? " (berjalan…)" : result.stopped ? ` — dihentikan setelah ${result.dates} dari ${dates.length} tanggal` : ""}
-            </p>
+          <div
+            className={`mt-4 rounded-xl border p-4 ${
+              savedOk ? "border-emerald-300 bg-emerald-50" : savedWarn ? "border-amber-300 bg-amber-50" : "border-line bg-pineLight/40"
+            }`}
+          >
+            {savedOk || savedWarn ? (
+              <div className="flex items-start gap-2.5">
+                <span
+                  aria-hidden
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white ${
+                    savedOk ? "bg-emerald-600" : "bg-amber-500"
+                  }`}
+                >
+                  {savedOk ? "✓" : "!"}
+                </span>
+                <div>
+                  <p className={`text-[13.5px] font-semibold ${savedOk ? "text-emerald-900" : "text-amber-900"}`}>
+                    {t.jamBaru > 0
+                      ? `Berhasil disimpan: ${t.jamBaru} jam presensi Sevima baru masuk ke database.`
+                      : t.jamSudahAda > 0
+                        ? "Berhasil: semua jam presensi Sevima pada rentang ini sudah tersimpan sebelumnya."
+                        : "Selesai, tetapi tidak ada jam presensi Sevima yang bisa disimpan pada rentang ini."}
+                    {result.stopped ? ` Dihentikan setelah ${result.dates} dari ${dates.length} tanggal.` : ""}
+                  </p>
+                  <p className={`mt-0.5 text-[12.5px] ${savedOk ? "text-emerald-800" : "text-amber-800"}`}>
+                    {t.gagal > 0
+                      ? `${t.gagal} permintaan ke Sevima gagal — ulangi untuk tanggal tersebut.`
+                      : t.jamBaru + t.jamSudahAda > 0
+                        ? "Jam ini sekarang ikut dihitung di Presensi, Tunjangan Kinerja, dan Uang Makan."
+                        : "Pegawai yang dipilih tidak punya jam presensi di aplikasi Sevima pada tanggal tersebut."}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[13px] font-semibold text-ink">
+                {result.dryRun ? "Pratinjau — belum disimpan" : "Hasil tarik"}
+                {busy ? " (berjalan…)" : result.stopped ? ` — dihentikan setelah ${result.dates} dari ${dates.length} tanggal` : ""}
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap gap-2 text-[12px]">
               <span className="rounded-full bg-panel px-3 py-1 text-ink">{t.pegawaiDicek} pegawai × {result.dates} hari</span>
               <span className="rounded-full bg-panel px-3 py-1 text-ink">{t.recordAdaJam} hari berjam di Sevima</span>
@@ -564,7 +603,15 @@ export default function ImportPresensiSevimaPage() {
                         <span className="rounded-full bg-pineLight px-2.5 py-1 text-[11.5px] font-semibold text-muted">Belum diakui</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-muted">{r.sevimaScans > 0 ? `${r.sevimaScans} jam` : "-"}</td>
+                    <td className="px-4 py-2.5">
+                      {r.sevimaScans > 0 ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11.5px] font-semibold text-emerald-800">
+                          ✓ {r.sevimaScans} jam tersimpan
+                        </span>
+                      ) : (
+                        <span className="text-muted">-</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5">
                       <div className="flex flex-wrap gap-2">
                         <button

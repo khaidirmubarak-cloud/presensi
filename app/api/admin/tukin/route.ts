@@ -104,6 +104,13 @@ export async function GET(req: NextRequest) {
     [...params, pageSize, offset],
   );
 
+  // Waktu Hitung terakhir untuk periode ini (dari semua pegawai, tidak ikut filter) --
+  // ditampilkan "Dihitung pada ..." supaya admin tahu angka di daftar adalah simpanan.
+  const lastCalc = await queryOne<{ last: string | null }>(
+    "SELECT MAX(calculated_at) AS last FROM tukin_calculations WHERE period = ?",
+    [period],
+  );
+
   const [categoryRows, unitRows] = await Promise.all([
     query<{ employee_category: string }>(
       "SELECT DISTINCT employee_category FROM employee_profiles WHERE employee_category IS NOT NULL AND employee_category <> '' ORDER BY employee_category",
@@ -113,6 +120,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     period,
+    lastCalculatedAt: dbDatetimeToIso(lastCalc?.last ?? null),
     calculations: rows,
     total,
     page,

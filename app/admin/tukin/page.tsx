@@ -31,11 +31,26 @@ const PAGE_SIZES = [10, 50, 100];
 const inputClass =
   "w-full rounded-full border border-line bg-pineLight px-4 py-2 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30";
 
+// "3 Des 2026, 10.15 WITA" -- waktu tombol Hitung terakhir dijalankan untuk periode ini.
+function formatDihitung(iso: string): string {
+  return (
+    new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Makassar",
+    }).format(new Date(iso)) + " WITA"
+  );
+}
+
 export default function TukinPage() {
   const [period, setPeriod] = useState(witaMonthNow());
   const [search, setSearch] = useState("");
   const [calculations, setCalculations] = useState<Calculation[]>([]);
   const [total, setTotal] = useState(0);
+  const [lastCalculatedAt, setLastCalculatedAt] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
   const [category, setCategory] = useState("");
@@ -68,6 +83,7 @@ export default function TukinPage() {
       .then((d) => {
         setCalculations(d.calculations ?? []);
         setTotal(d.total ?? 0);
+        setLastCalculatedAt(d.lastCalculatedAt ?? null);
         setCategories(d.categories ?? []);
         setUnits(d.units ?? []);
       })
@@ -193,7 +209,7 @@ export default function TukinPage() {
           disabled={calculating}
           className="rounded-full bg-cardGreen px-5 py-2.5 text-[13.5px] font-semibold text-canvas hover:bg-cardGreenDark transition-colors disabled:opacity-60 w-fit"
         >
-          {calculating ? "Menghitung…" : "Hitung Tunjangan Kinerja"}
+          {calculating ? "Menghitung…" : "Hitung"}
         </button>
         <input
           type="text"
@@ -311,12 +327,18 @@ export default function TukinPage() {
         <p className="text-[14px] text-muted">Memuat…</p>
       ) : calculations.length === 0 ? (
         <p className="text-[14px] text-muted">
-          Belum dihitung untuk periode ini -- klik "Hitung Tunjangan Kinerja" di atas.
+          Belum dihitung untuk periode ini -- klik "Hitung" di atas.
         </p>
       ) : (
         <>
           <p className="mb-3 text-[12.5px] text-muted">
             {total} pegawai -- total diterima (halaman ini) Rp{rupiah(totalNet)}
+            {lastCalculatedAt && (
+              <>
+                {" "}
+                · Dihitung pada <span className="font-semibold text-ink">{formatDihitung(lastCalculatedAt)}</span>
+              </>
+            )}
           </p>
           <div className="rounded-card border border-line bg-panel shadow-card overflow-hidden overflow-x-auto">
             <table className="w-full text-[13.5px]">

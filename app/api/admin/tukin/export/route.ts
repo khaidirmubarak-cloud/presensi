@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
 
   if (employees.length === 0) {
     return NextResponse.json(
-      { error: "Belum dihitung untuk periode ini -- klik \"Hitung Tunjangan Kinerja\" di menu Tunjangan Kinerja terlebih dahulu." },
+      { error: "Belum dihitung untuk periode ini -- klik \"Hitung\" di menu Tunjangan Kinerja terlebih dahulu." },
       { status: 400 },
     );
   }
