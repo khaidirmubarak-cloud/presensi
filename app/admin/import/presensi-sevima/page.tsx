@@ -284,13 +284,8 @@ export default function ImportPresensiSevimaPage() {
         <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Import</p>
         <h1 className="font-display font-extrabold text-[28px] leading-tight text-ink">Presensi Sevima</h1>
         <p className="mt-1.5 max-w-3xl text-[14px] text-muted">
-          Tarik jam masuk/keluar dari aplikasi Sevima dan gabungkan dengan scan mesin fingerprint. Hanya pegawai yang
-          presensi Sevima-nya diakui yang bisa ditarik, dan jam Sevima hanya dihitung untuk pegawai dan tanggal yang
-          diimpor di sini oleh pengelola kepegawaian (tidak ada penarikan otomatis). Hasil akhirnya tampil di menu{" "}
-          <Link href="/admin/presensi" className="font-semibold text-pine hover:underline">
-            Presensi
-          </Link>
-          .
+          Tarik presensi dari Aplikasi Sevima bagi pegawai yang sudah terhubung dengan presensi pada SIM Kepegawaian
+          Sevima
         </p>
       </header>
 
@@ -408,20 +403,20 @@ export default function ImportPresensiSevimaPage() {
                 </span>
                 <div>
                   <p className={`text-[13.5px] font-semibold ${savedOk ? "text-emerald-900" : "text-amber-900"}`}>
-                    {t.jamBaru > 0
-                      ? `Berhasil disimpan: ${t.jamBaru} jam presensi Sevima baru masuk ke database.`
-                      : t.jamSudahAda > 0
-                        ? "Berhasil: semua jam presensi Sevima pada rentang ini sudah tersimpan sebelumnya."
+                    {savedOk
+                      ? "Berhasil : data presensi dari SIM Kepegawaian Sevima tersimpan"
+                      : t.jamBaru + t.jamSudahAda > 0
+                        ? "Sebagian data presensi dari SIM Kepegawaian Sevima tersimpan"
                         : "Selesai, tetapi tidak ada jam presensi Sevima yang bisa disimpan pada rentang ini."}
                     {result.stopped ? ` Dihentikan setelah ${result.dates} dari ${dates.length} tanggal.` : ""}
                   </p>
-                  <p className={`mt-0.5 text-[12.5px] ${savedOk ? "text-emerald-800" : "text-amber-800"}`}>
-                    {t.gagal > 0
-                      ? `${t.gagal} permintaan ke Sevima gagal — ulangi untuk tanggal tersebut.`
-                      : t.jamBaru + t.jamSudahAda > 0
-                        ? "Jam ini sekarang ikut dihitung di Presensi, Tunjangan Kinerja, dan Uang Makan."
+                  {savedWarn && (
+                    <p className="mt-0.5 text-[12.5px] text-amber-800">
+                      {t.gagal > 0
+                        ? `${t.gagal} permintaan ke Sevima gagal — ulangi untuk tanggal tersebut.`
                         : "Pegawai yang dipilih tidak punya jam presensi di aplikasi Sevima pada tanggal tersebut."}
-                  </p>
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
