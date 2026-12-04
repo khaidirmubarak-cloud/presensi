@@ -18,7 +18,8 @@
     "fix:pegawai-ganda": "tsx scripts/merge-duplicate-employees.ts",
     "fix:hapus-dosen-lb": "tsx scripts/remove-excluded-employees.ts",
     "fix:pegawai-ganda-nama": "tsx scripts/merge-by-name.ts",
-    "sync:sevima-presensi": "tsx scripts/sync-sevima-presensi.ts"
+    "sync:sevima-presensi": "tsx scripts/sync-sevima-presensi.ts",
+    "fix:masa-kerja": "tsx scripts/sync-masa-kerja-from-cobakinerja.ts"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",

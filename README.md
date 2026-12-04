@@ -426,3 +426,14 @@ console).
 - Login (SIAKAD/Google/WhatsApp, berhasil & gagal) dan logout juga dicatat.
 - Log hanya berisi kejadian setelah fitur dipasang; tidak menyimpan nilai lama sebelum diubah.
 
+
+## Masa kerja dari cobakinerja (`npm run fix:masa-kerja`)
+
+Potongan awal serdos di cobakinerja (`cetak/laptukin.php`) memakai tabel `masa_kerja`
+(`id_user` -> `id_gaji`, mis. `3B-06` = III/b MK 6) JOIN `gaji`, bukan `user.tahun_mk` yang dipakai
+migrasi Fase 1 (umumnya 0). Script ini mengisi `employee_profiles.service_years` dari tabel itu
+(default hanya yang masih 0/kosong; `--timpa` untuk mengganti yang berbeda; golongan tidak diubah,
+perbedaannya hanya dilaporkan) dan memperbaiki `salary_scales` yang berbeda dari baris `gaji`
+kanonik (III/b MK 0 dulu tertimpa baris ganjil `3B-99` Rp2.150.800). Dry run default, `--apply`
+untuk menulis. Jalankan dari laptop dengan 2 tunnel + env sementara seperti bagian 2 di atas, lalu
+klik **Hitung** di Tunjangan Kinerja.
