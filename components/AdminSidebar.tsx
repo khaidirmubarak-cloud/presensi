@@ -138,7 +138,7 @@ function SidebarContent({ pathname, onNavigate, me }: { pathname: string | null;
     }`;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full w-full min-w-0 flex-col">
       <div className="flex items-center gap-3 px-5 py-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-uin-palopo.jpg" alt="" width={40} height={41} className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-soft" />
@@ -194,7 +194,7 @@ function SidebarContent({ pathname, onNavigate, me }: { pathname: string | null;
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pineLight text-[12.5px] font-bold text-pine">
             {initials(me.name) || "?"}
           </span>
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[13px] font-semibold text-ink">{me.name}</p>
             <p className="truncate text-[11.5px] text-muted">
               {ROLE_LABEL[me.role] ?? me.role}
