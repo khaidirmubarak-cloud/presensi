@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySession } from "./lib/session";
+import { isAdminRole } from "./lib/roles";
 
 const PUBLIC_PATHS = ["/login"];
 const PUBLIC_API_PATHS = ["/api/login", "/api/logout", "/api/auth/google", "/api/auth/google/callback", "/api/auth/providers"];
@@ -37,7 +38,7 @@ export async function middleware(req: NextRequest) {
 
   // Fase ini (Data Pegawai & Master Data) murni permukaan admin -- belum ada halaman
   // untuk role pegawai biasa, jadi seluruh area non-publik digate admin-only.
-  if (session.role !== "admin") {
+  if (!isAdminRole(session.role)) {
     if (pathname.startsWith("/api/")) {
       return withNoStore(NextResponse.json({ error: "Forbidden" }, { status: 403 }));
     }

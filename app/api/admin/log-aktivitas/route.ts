@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne, dbDatetimeToIso, toDbDatetime } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
+import { isSuperadmin } from "../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,10 @@ type Row = {
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Log aktivitas hanya untuk superadmin.
+  if (!isSuperadmin(session.role)) {
+    return NextResponse.json({ error: "Log Aktivitas hanya dapat dibuka oleh superadmin." }, { status: 403 });
+  }
 
   const sp = req.nextUrl.searchParams;
   const q = sp.get("q")?.trim() || "";

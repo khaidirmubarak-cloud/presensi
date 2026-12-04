@@ -3,6 +3,7 @@ import { query } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { buildMealReportPdf, buildMealReportExcel, type MealReportRow } from "../../../../../lib/uang-makan-export";
 import { withAudit } from "../../../../../lib/audit";
+import { isAdminRole } from "../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ type Row = {
 async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const period = typeof body?.period === "string" && /^\d{4}-\d{2}$/.test(body.period) ? body.period : "";

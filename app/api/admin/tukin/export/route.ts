@@ -11,6 +11,7 @@ import {
 } from "../../../../../lib/tukin-export";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../../lib/finger";
 import { withAudit } from "../../../../../lib/audit";
+import { isAdminRole } from "../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ type EmployeeRow = {
 async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const period = typeof body?.period === "string" && /^\d{4}-\d{2}$/.test(body.period) ? body.period : "";

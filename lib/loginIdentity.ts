@@ -1,10 +1,11 @@
 import { query, queryOne, execute } from "./db";
 import { signSession, setSessionCookie } from "./auth";
 import { cleanNip } from "./nip";
+import { isAdminRole } from "./roles";
 
 // Pencocokan identitas untuk login admin lewat akun SIAKAD (Sevima) dan Google -- diadaptasi
 // dari dashboard-kinerja/lib/loginIdentity.ts (tabel employees & employee_login_emails sama).
-// Bedanya: aplikasi ini hanya untuk role='admin' (dicek pemanggil lewat isAdmin()).
+// Bedanya: aplikasi ini hanya untuk role admin/superadmin (dicek pemanggil lewat isAdmin()).
 
 export type LoginEmployee = {
   id: string;
@@ -16,7 +17,7 @@ export type LoginEmployee = {
 const CLEAN_SQL = (col: string) => `LOWER(REGEXP_REPLACE(COALESCE(${col}, ''), '[^0-9A-Za-z]', ''))`;
 
 export function isAdmin(employee: LoginEmployee): boolean {
-  return employee.role === "admin";
+  return isAdminRole(employee.role);
 }
 
 // Cari pegawai dari daftar NIP/NIDN hasil login Sevima. Pegawai Nonaktif tidak boleh masuk.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { ROLE_LABEL, isSuperadmin } from "../../../../lib/roles";
 
 // Nilai persis apa adanya seperti tersimpan di kolom (bukan enum ternormalisasi) --
 // disamakan dengan cara migrate-from-cobakinerja.ts menyimpannya (normalizeStr(u.status)
@@ -148,6 +149,14 @@ export default function PegawaiDetailPage() {
   const [roleBusy, setRoleBusy] = useState(false);
   const [roleError, setRoleError] = useState("");
   const [roleMessage, setRoleMessage] = useState("");
+  // Peran pengguna yang sedang masuk: hanya superadmin yang boleh mengubah hak akses.
+  const [viewerRole, setViewerRole] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setViewerRole(d?.user?.role ?? null))
+      .catch(() => setViewerRole(null));
+  }, []);
 
   // Pengakuan presensi aplikasi Sevima -- /api/admin/pegawai/[id]/sevima-presensi.
   const [sevimaBusy, setSevimaBusy] = useState(false);
@@ -327,10 +336,13 @@ export default function PegawaiDetailPage() {
     }
   }
 
-  async function handleSetAdmin(admin: boolean) {
-    const msg = admin
-      ? `Jadikan ${form.name} admin aplikasi presensi? Ia bisa mengelola seluruh data pegawai, presensi, tukin, dan uang makan.`
-      : `Cabut hak admin ${form.name}? Ia tidak bisa lagi masuk ke aplikasi presensi.`;
+  async function handleSetRole(role: "pegawai" | "admin" | "superadmin") {
+    const msg =
+      role === "superadmin"
+        ? `Jadikan ${form.name} SUPERADMIN? Ia bisa mengatur siapa yang menjadi admin/superadmin dan melihat Log Aktivitas.`
+        : role === "admin"
+          ? `Jadikan ${form.name} admin aplikasi presensi? Ia bisa mengelola seluruh data pegawai, presensi, tukin, dan uang makan.`
+          : `Cabut hak akses ${form.name}? Ia tidak bisa lagi masuk ke aplikasi presensi.`;
     if (!confirm(msg)) return;
     setRoleError("");
     setRoleMessage("");
@@ -339,7 +351,7 @@ export default function PegawaiDetailPage() {
       const res = await fetch(`/api/admin/pegawai/${params.id}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ admin }),
+        body: JSON.stringify({ role }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
@@ -348,9 +360,9 @@ export default function PegawaiDetailPage() {
       }
       setForm((f) => ({ ...f, role: data.role }));
       setRoleMessage(
-        admin
-          ? "Sekarang admin. Ia bisa masuk ke aplikasi presensi dengan akun SIAKAD, Google, atau WhatsApp + password."
-          : "Hak admin dicabut.",
+        role === "pegawai"
+          ? "Hak akses dicabut."
+          : `Sekarang ${role === "superadmin" ? "superadmin" : "admin"}. Ia bisa masuk ke aplikasi presensi dengan akun SIAKAD, Google, atau WhatsApp + password.`,
       );
     } catch {
       setRoleError("Terjadi kesalahan jaringan.");
@@ -480,26 +492,44 @@ export default function PegawaiDetailPage() {
           <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Hak akses aplikasi presensi</p>
           <span
             className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-              form.role === "admin" ? "bg-emerald-100 text-emerald-800" : "bg-pineLight text-muted"
+              form.role === "superadmin"
+                ? "bg-violet-100 text-violet-800"
+                : form.role === "admin"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-pineLight text-muted"
             }`}
           >
-            {form.role === "admin" ? "Admin" : "Pegawai"}
+            {ROLE_LABEL[form.role] ?? "Pegawai"}
           </span>
         </div>
         <p className="text-[12.5px] text-muted mb-4">
-          Admin dapat masuk ke aplikasi ini (presensi & kepegawaian) dengan akun SIAKAD, Google, atau nomor WhatsApp +
-          password. Pegawai biasa hanya memakai Laporan Kinerja Harian.
+          <strong className="text-ink">Admin</strong> dapat masuk ke aplikasi ini dan mengelola data kepegawaian &
+          presensi. <strong className="text-ink">Superadmin</strong> juga mengatur siapa yang menjadi admin dan melihat Log
+          Aktivitas. Pegawai biasa hanya memakai Laporan Kinerja Harian.
         </p>
-        <button
-          type="button"
-          onClick={() => handleSetAdmin(form.role !== "admin")}
-          disabled={roleBusy}
-          className={`rounded-full border border-line px-5 py-2.5 text-[13.5px] font-semibold transition-colors disabled:opacity-60 ${
-            form.role === "admin" ? "text-red-700 hover:bg-red-50" : "bg-pineLight text-ink hover:bg-pineLight"
-          }`}
-        >
-          {roleBusy ? "Menyimpan…" : form.role === "admin" ? "Cabut admin" : "Set admin"}
-        </button>
+        {isSuperadmin(viewerRole) ? (
+          <div className="flex flex-wrap gap-2">
+            {(["pegawai", "admin", "superadmin"] as const).map((r) => {
+              const current = (form.role ?? "pegawai") === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => !current && handleSetRole(r)}
+                  disabled={roleBusy || current}
+                  aria-pressed={current}
+                  className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors disabled:cursor-default ${
+                    current ? "border-pine bg-pineLight text-pine" : "border-line text-ink hover:bg-pineLight"
+                  } ${roleBusy && !current ? "opacity-60" : ""}`}
+                >
+                  {r === "pegawai" ? "Pegawai (tanpa akses)" : ROLE_LABEL[r]}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-[12.5px] text-muted">Hanya superadmin yang dapat mengubah hak akses.</p>
+        )}
         {roleError && <p className="mt-3 text-[13px] text-red-700">{roleError}</p>}
         {roleMessage && <p className="mt-3 text-[13px] text-cardGreenDark">{roleMessage}</p>}
       </section>

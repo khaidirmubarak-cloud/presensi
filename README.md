@@ -85,7 +85,11 @@ Buka http://localhost:3000 -- hanya akun `role='admin'` yang bisa masuk, dengan 
   terdaftar di Google Cloud Console (boleh OAuth client yang sama dengan dashboard-kinerja).
 - Cadangan: nomor WhatsApp + password lokal (`password_hash`) untuk admin yang sudah punya.
 
-Menjadikan pegawai admin (belum ada UI): `UPDATE employees SET role='admin' WHERE nip='...'`.
+Peran (`employees.role`, `lib/roles.ts`): **superadmin** (semua hak admin + mengatur admin/superadmin
+di detail pegawai + menu Log Aktivitas), **admin** (semua menu kerja), **pegawai** (tidak bisa masuk).
+Superadmin pertama ditetapkan lewat SQL: `UPDATE employees SET role='superadmin' WHERE nip='...'`;
+berikutnya dari detail pegawai (superadmin terakhir tidak bisa diturunkan, tidak bisa mengubah peran
+sendiri). Pemeriksaan akses memakai `isAdminRole()` / `isSuperadmin()` -- jangan `role === "admin"`.
 
 ## 2. Migrasi data dari cobakinerja (sekali jalan)
 

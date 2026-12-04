@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { query, queryOne, execute } from "./db";
 import { getSession } from "./auth";
+import { isAdminRole } from "./roles";
 
 // Log aktivitas admin (tabel admin_activity_logs, sql/014). Dua cara mengisi:
 //  - withAudit(handler): pembungkus semua endpoint admin yang mengubah data / mencetak
@@ -48,7 +49,7 @@ const ROUTES: Rule[] = [
     method: "PATCH",
     re: /^\/api\/admin\/pegawai\/[^/]+\/role$/,
     action: "pegawai.role",
-    label: (b) => (b.admin === true ? "Set admin" : "Cabut admin"),
+    label: (b) => (b.role === "superadmin" ? "Set superadmin" : b.role === "admin" ? "Set admin" : "Cabut hak admin"),
   },
   {
     method: "PATCH",
@@ -278,7 +279,7 @@ export function withAudit<C>(
     let prepared: { session: Awaited<ReturnType<typeof getSession>>; body: Body; target: string | null } | null = null;
     try {
       const session = await getSession();
-      if (session && session.role === "admin") {
+      if (session && isAdminRole(session.role)) {
         const body = await readBody(req);
         const query: Body = {};
         req.nextUrl.searchParams.forEach((v, k) => (query[k] = v));

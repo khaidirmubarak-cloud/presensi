@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
+import { ROLE_LABEL } from "../lib/roles";
 
 type NavItem = { href: string; label: string; icon?: string };
-type NavGroup = { label: string; items: NavItem[] };
+type NavGroup = { label: string; items: NavItem[]; superadminOnly?: boolean };
 
 // Path SVG (viewBox 24, garis 1.8) untuk ikon menu utama.
 const ICONS: Record<string, string> = {
@@ -66,6 +67,7 @@ const GROUPS: NavGroup[] = [
   {
     label: "Sistem",
     items: [{ href: "/admin/log-aktivitas", label: "Log Aktivitas" }],
+    superadminOnly: true,
   },
 ];
 
@@ -153,7 +155,7 @@ function SidebarContent({ pathname, onNavigate, me }: { pathname: string | null;
           ))}
         </div>
 
-        {GROUPS.map((group) => {
+        {GROUPS.filter((g) => !g.superadminOnly || me?.role === "superadmin").map((group) => {
           const open = openGroups[group.label];
           return (
             <div key={group.label} className="mt-5">
@@ -192,7 +194,7 @@ function SidebarContent({ pathname, onNavigate, me }: { pathname: string | null;
           <div className="min-w-0 leading-tight">
             <p className="truncate text-[13px] font-semibold text-ink">{me.name}</p>
             <p className="truncate text-[11.5px] text-muted">
-              {me.role === "admin" ? "Admin" : me.role}
+              {ROLE_LABEL[me.role] ?? me.role}
               {me.nip ? ` · ${me.nip}` : ""}
             </p>
           </div>

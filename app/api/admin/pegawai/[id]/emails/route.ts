@@ -3,6 +3,7 @@ import { queryOne, execute } from "../../../../../../lib/db";
 import { listLoginEmails } from "../../../../../../lib/login-emails";
 import { getSession } from "../../../../../../lib/auth";
 import { withAudit } from "../../../../../../lib/audit";
+import { isAdminRole } from "../../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 async function requireAdmin() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   return null;
 }
 

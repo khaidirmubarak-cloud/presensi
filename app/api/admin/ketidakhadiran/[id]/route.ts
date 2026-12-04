@@ -3,6 +3,7 @@ import { execute } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { validateDocumentFile, uploadDocumentToKinerja } from "../../../../../lib/kinerja-notify";
 import { withAudit } from "../../../../../lib/audit";
+import { isAdminRole } from "../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ const ALLOWED_STATUS = ["pengajuan", "disetujui", "ditolak"];
 async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const fields: string[] = [];
   const values: any[] = [];
@@ -137,7 +138,7 @@ async function handlePATCH(req: NextRequest, { params }: { params: { id: string 
 async function handleDELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const result = await execute("DELETE FROM leave_requests WHERE id = ?", [params.id]);
   if (result.affectedRows === 0) {

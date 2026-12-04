@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
 import { withAudit } from "../../../../../../lib/audit";
+import { isAdminRole } from "../../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
 async function handlePATCH(req: NextRequest, { params }: { params: { year: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   const startDate = typeof body?.start_date === "string" ? body.start_date.trim() : "";
@@ -30,7 +31,7 @@ async function handlePATCH(req: NextRequest, { params }: { params: { year: strin
 async function handleDELETE(req: NextRequest, { params }: { params: { year: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const result = await execute("DELETE FROM ramadhan_periods WHERE year = ?", [params.year]);
   if (result.affectedRows === 0) {

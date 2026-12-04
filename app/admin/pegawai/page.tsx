@@ -387,7 +387,7 @@ export default function AdminPegawaiPage() {
                 }}
                 className="h-4 w-4"
               />
-              Hanya admin
+              Hanya admin/superadmin
             </label>
             <label className="flex items-center gap-1.5 text-[12.5px] text-muted">
               Tampilkan
@@ -437,9 +437,13 @@ export default function AdminPegawaiPage() {
                   <tr key={p.id} className="border-t border-line">
                     <td className="px-4 py-2.5 text-ink">
                       {p.name}
-                      {p.role === "admin" && (
-                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
-                          Admin
+                      {(p.role === "admin" || p.role === "superadmin") && (
+                        <span
+                          className={`ml-2 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                            p.role === "superadmin" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"
+                          }`}
+                        >
+                          {p.role === "superadmin" ? "Superadmin" : "Admin"}
                         </span>
                       )}
                     </td>

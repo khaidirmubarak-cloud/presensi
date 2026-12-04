@@ -3,6 +3,7 @@ import { queryOne, execute } from "../../../../../../lib/db";
 import { getSession } from "../../../../../../lib/auth";
 import { normalizePhoneNumber } from "../../../../../../lib/phone";
 import { withAudit } from "../../../../../../lib/audit";
+import { isAdminRole } from "../../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ async function handlePATCH(req: NextRequest, { params }: { params: { id: string 
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!isAdminRole(session.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

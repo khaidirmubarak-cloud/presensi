@@ -3,6 +3,7 @@ import { query, queryOne, execute, nowDbDatetime } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
 import { validateDocumentFile, uploadDocumentToKinerja, sendKetidakhadiranNotification } from "../../../../lib/kinerja-notify";
 import { withAudit } from "../../../../lib/audit";
+import { isAdminRole } from "../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ const ALLOWED_STATUS = ["pengajuan", "disetujui", "ditolak"];
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() || "";
@@ -61,7 +62,7 @@ export async function GET(req: NextRequest) {
 async function handlePOST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const formData = await req.formData().catch(() => null);
   if (!formData) {

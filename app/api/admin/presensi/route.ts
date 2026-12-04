@@ -3,6 +3,7 @@ import { query, dbDatetimeToIso, toDbDatetime } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
 import { computeDailyStatus, type WorkHourRule, type RamadhanRange } from "../../../../lib/attendance-status";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../lib/finger";
+import { isAdminRole } from "../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ type ScanRow = {
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   // Default ke tanggal hari ini kalender WITA (bukan UTC) -- sama seperti todayIso() di

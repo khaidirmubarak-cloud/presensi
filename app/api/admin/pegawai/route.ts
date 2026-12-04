@@ -4,6 +4,7 @@ import { query, queryOne, execute } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
 import { cleanNip, cleanNipSql } from "../../../../lib/nip";
 import { withAudit } from "../../../../lib/audit";
+import { isAdminRole } from "../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!isAdminRole(session.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -80,9 +81,9 @@ export async function GET(req: NextRequest) {
   if (finger === "kosong") {
     conditions.push("e.finger_id IS NULL");
   }
-  // role=admin -> hanya admin aplikasi presensi
+  // role=admin -> hanya admin & superadmin aplikasi presensi
   if (searchParams.get("role") === "admin") {
-    conditions.push("e.role = 'admin'");
+    conditions.push("e.role IN ('admin','superadmin')");
   }
   // pemakaian=... -> filter pemakaian aplikasi LKH, sama dengan angka di Beranda
   // (app/api/admin/dashboard): hanya pegawai aktif.
@@ -139,7 +140,7 @@ async function handlePOST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!isAdminRole(session.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

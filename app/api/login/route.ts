@@ -14,6 +14,7 @@ import {
 } from "../../../lib/loginIdentity";
 
 import { logActivity } from "../../../lib/audit";
+import { isAdminRole } from "../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ const NOT_ADMIN = "Akun ini tidak punya akses ke aplikasi kepegawaian.";
 //     POST siakadcloud/v1/user/login, NIP-nya dicocokkan ke employees (sama seperti LKH).
 //  2. Cadangan: nomor WhatsApp + password lokal (body.phone_number) -- untuk admin yang
 //     sudah punya password_hash.
-// "Masuk dengan Google" ada di app/api/auth/google/*. Semua cara hanya untuk role='admin'.
+// "Masuk dengan Google" ada di app/api/auth/google/*. Semua cara hanya untuk role admin/superadmin.
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
     await logLogin(req, "WhatsApp", employee, phoneNumber, "Nomor tidak terdaftar/aktif atau belum punya password");
     return NextResponse.json({ error: "Nomor atau password salah." }, { status: 401 });
   }
-  if (employee.role !== "admin") {
+  if (!isAdminRole(employee.role)) {
     await logLogin(req, "WhatsApp", employee, phoneNumber, "Bukan admin");
     return NextResponse.json({ error: NOT_ADMIN }, { status: 403 });
   }

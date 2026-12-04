@@ -5,6 +5,7 @@ import { getSession } from "../../../../../lib/auth";
 import { fetchSevimaEmployees } from "../../../../../lib/sevima";
 import { cleanNip } from "../../../../../lib/nip";
 import { withAudit } from "../../../../../lib/audit";
+import { isAdminRole } from "../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ async function handlePOST() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!isAdminRole(session.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

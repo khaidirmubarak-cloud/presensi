@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { listDates } from "../../../../../lib/sevima-presensi";
+import { isAdminRole } from "../../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ function utcDb(ms: number): string {
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.trim() || "";

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query, queryOne, toDbDatetime } from "../../../../lib/db";
 import { getSession } from "../../../../lib/auth";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../lib/finger";
+import { isAdminRole } from "../../../../lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ function witaToday(): string {
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdminRole(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const today = witaToday();
   const month = today.slice(0, 7);
@@ -44,7 +45,7 @@ export async function GET() {
          SUM(${ACTIVE} AND e.status = 'active' AND e.phone_number IS NOT NULL) AS wa_terhubung,
          SUM(${ACTIVE} AND e.finger_id IS NULL) AS tanpa_finger,
          SUM(${ACTIVE} AND e.sevima_presensi_allowed = 1) AS sevima_diakui,
-         SUM(e.role = 'admin') AS admin,
+         SUM(e.role IN ('admin','superadmin')) AS admin,
          SUM(${ACTIVE} AND (p.unit_id IS NULL)) AS tanpa_unit,
          SUM(${ACTIVE} AND EXISTS (SELECT 1 FROM employee_login_emails le WHERE le.employee_id = e.id)) AS punya_email
        ${FROM_EMP}`,
