@@ -66,7 +66,10 @@ const GROUPS: NavGroup[] = [
   },
   {
     label: "Sistem",
-    items: [{ href: "/admin/log-aktivitas", label: "Log Aktivitas" }],
+    items: [
+      { href: "/admin/hak-akses", label: "Hak Akses" },
+      { href: "/admin/log-aktivitas", label: "Log Aktivitas" },
+    ],
     superadminOnly: true,
   },
 ];
