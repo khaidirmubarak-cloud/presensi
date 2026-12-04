@@ -84,7 +84,7 @@ const HEADER_H = 20;
 const ROW_H = 16;
 const MARGIN = 24;
 
-export async function buildMealReportPdf(rows: MealReportRow[], period: string): Promise<Buffer> {
+export async function buildMealReportPdf(rows: MealReportRow[], period: string, group: string | null = null): Promise<Buffer> {
   const { bulan, tahun } = periodLabel(period);
   const logoPath = path.join(process.cwd(), "assets", "logo-uin-palopo.jpg");
   const logoBuffer = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
@@ -130,6 +130,7 @@ export async function buildMealReportPdf(rows: MealReportRow[], period: string):
       doc.font("Helvetica-Bold").fontSize(FONT + 3);
       doc.text("REKAP PENERIMAAN UANG MAKAN", left, doc.y, { width: right - left, align: "center" });
       doc.text(`BULAN ${bulan} TAHUN ${tahun}`, left, doc.y, { width: right - left, align: "center" });
+      if (group) doc.text(group, left, doc.y, { width: right - left, align: "center" });
       doc.moveDown(0.8);
     }
 
@@ -212,7 +213,7 @@ export async function buildMealReportPdf(rows: MealReportRow[], period: string):
 
 // --- Excel -------------------------------------------------------------------------
 
-export async function buildMealReportExcel(rows: MealReportRow[], period: string): Promise<Buffer> {
+export async function buildMealReportExcel(rows: MealReportRow[], period: string, group: string | null = null): Promise<Buffer> {
   const { bulan, tahun } = periodLabel(period);
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Uang Makan");
@@ -229,6 +230,7 @@ export async function buildMealReportExcel(rows: MealReportRow[], period: string
   sheet.addRow([]);
   title("REKAP PENERIMAAN UANG MAKAN", 12);
   title(`BULAN ${bulan} TAHUN ${tahun}`, 12);
+  if (group) title(group, 12);
   sheet.addRow([]);
 
   const thin = { style: "thin" as const };

@@ -43,6 +43,8 @@ export default function UangMakanPage() {
   // tidak sedang muncul di halaman/pencarian saat ini (pola sama dengan menu Tunjangan Kinerja).
   const [selected, setSelected] = useState<Map<string, string>>(new Map());
   const [printOpen, setPrintOpen] = useState(false);
+  // Filter kelompok khusus cetak (lib/print-groups.ts): CPNS/PNS atau PPPK.
+  const [printStatus, setPrintStatus] = useState("");
   const [printing, setPrinting] = useState<"pdf" | "excel" | null>(null);
   const [printError, setPrintError] = useState("");
 
@@ -115,6 +117,7 @@ export default function UangMakanPage() {
           format,
           employeeIds: selected.size > 0 ? Array.from(selected.keys()) : undefined,
           q: search || undefined,
+          status: printStatus || undefined,
         }),
       });
       if (!res.ok) {
@@ -126,7 +129,8 @@ export default function UangMakanPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `uang_makan_${period}.${format === "pdf" ? "pdf" : "xlsx"}`;
+      const suffix = selected.size === 0 && printStatus ? `_${printStatus}` : "";
+      a.download = `uang_makan_${period}${suffix}.${format === "pdf" ? "pdf" : "xlsx"}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -216,6 +220,14 @@ export default function UangMakanPage() {
       {printOpen && (
         <div className="rounded-card bg-panel border border-line p-5 mb-6">
           <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Status kepegawaian</span>
+              <select value={printStatus} onChange={(e) => setPrintStatus(e.target.value)} className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30">
+                <option value="">Semua status</option>
+                <option value="pns">CPNS/PNS</option>
+                <option value="pppk">PPPK</option>
+              </select>
+            </label>
             <button
               type="button"
               disabled={printing !== null}
@@ -235,11 +247,18 @@ export default function UangMakanPage() {
           </div>
 
           {selected.size === 0 ? (
-            <p className="text-[12.5px] text-muted mt-3">Semua pegawai sesuai pencarian saat ini</p>
+            <p className="text-[12.5px] text-muted mt-3">
+              Semua pegawai sesuai pencarian saat ini{printStatus ? " dan status yang dipilih" : ""}
+            </p>
           ) : (
             <div className="mt-3">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[12.5px] font-semibold text-ink">{selected.size} pegawai dipilih</p>
+                <p className="text-[12.5px] font-semibold text-ink">
+                  {selected.size} pegawai dipilih
+                  {printStatus ? (
+                    <span className="ml-1 font-normal text-muted">(filter status tidak berlaku untuk pegawai yang dipilih)</span>
+                  ) : null}
+                </p>
                 <button
                   type="button"
                   onClick={() => setSelected(new Map())}

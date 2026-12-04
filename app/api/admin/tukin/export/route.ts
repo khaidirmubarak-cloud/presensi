@@ -10,6 +10,7 @@ import {
   type TukinReportRow,
 } from "../../../../../lib/tukin-export";
 import { SCAN_EMPLOYEE_JOIN } from "../../../../../lib/finger";
+import { STATUS_GROUPS, JENIS_GROUPS, parseStatus, parseJenis, groupLabel } from "../../../../../lib/print-groups";
 import { withAudit } from "../../../../../lib/audit";
 import { isAdminRole } from "../../../../../lib/roles";
 
@@ -53,6 +54,10 @@ async function handlePOST(req: NextRequest) {
   const q = typeof body?.q === "string" ? body.q.trim() : "";
   const category = typeof body?.category === "string" ? body.category.trim() : "";
   const unitId = typeof body?.unitId === "string" ? body.unitId.trim() : "";
+  // Filter kelompok cetak: status (CPNS/PNS | PPPK) dan jenis (dosen | pegawai) -- lib/print-groups.ts.
+  const status = parseStatus(body?.status);
+  const jenis = parseJenis(body?.jenis);
+  const group = employeeIds.length > 0 ? null : groupLabel(status, jenis);
 
   const SELECT = `
     SELECT e.id, e.name, e.nip, p.uses_shift, p.employee_category,
@@ -90,13 +95,19 @@ async function handlePOST(req: NextRequest) {
       conditions.push("p.unit_id = ?");
       params.push(unitId);
     }
+    if (status) conditions.push(STATUS_GROUPS[status].sql);
+    if (jenis) conditions.push(JENIS_GROUPS[jenis].sql);
     const where = conditions.length > 0 ? `AND ${conditions.join(" AND ")}` : "";
     employees = await query<EmployeeRow>(`${SELECT} WHERE 1=1 ${where} ORDER BY e.name`, [period, ...params]);
   }
 
   if (employees.length === 0) {
     return NextResponse.json(
-      { error: "Belum dihitung untuk periode ini -- klik \"Hitung\" di menu Tunjangan Kinerja terlebih dahulu." },
+      {
+        error: group
+          ? `Tidak ada data tunjangan kinerja kelompok ${group} untuk periode ini (atau belum dihitung).`
+          : "Belum dihitung untuk periode ini -- klik \"Hitung\" di menu Tunjangan Kinerja terlebih dahulu.",
+      },
       { status: 400 },
     );
   }
@@ -235,7 +246,7 @@ async function handlePOST(req: NextRequest) {
   const rates = { alpaPercent, iPercent, c5Percent, tierPercents };
 
   if (format === "pdf") {
-    const buffer = await buildTukinReportPdf(rows, period, rates);
+    const buffer = await buildTukinReportPdf(rows, period, rates, group);
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
@@ -244,7 +255,7 @@ async function handlePOST(req: NextRequest) {
     });
   }
 
-  const buffer = await buildTukinReportExcel(rows, period, rates);
+  const buffer = await buildTukinReportExcel(rows, period, rates, group);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

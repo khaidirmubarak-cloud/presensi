@@ -204,6 +204,7 @@ export async function buildTukinReportPdf(
   rows: TukinReportRow[],
   period: string,
   rates: TukinReportRates,
+  group: string | null = null,
 ): Promise<Buffer> {
   const { bulan, tahun } = periodLabel(period);
   const tableWidth = COL_WIDTHS.reduce((a, b) => a + b, 0);
@@ -261,6 +262,7 @@ export async function buildTukinReportPdf(
       doc.font("Helvetica").fontSize(BASE_FONT + 1);
       doc.text("SATKER/UNIT KERJA : UIN PALOPO", left, doc.y);
       doc.text(`BULAN : ${bulan} TAHUN ${tahun}`, left, doc.y);
+      if (group) doc.text(`KELOMPOK : ${group}`, left, doc.y);
       doc.moveDown(0.8);
     }
 
@@ -387,6 +389,7 @@ export async function buildTukinReportExcel(
   rows: TukinReportRow[],
   period: string,
   rates: TukinReportRates,
+  group: string | null = null,
 ): Promise<Buffer> {
   const { bulan, tahun } = periodLabel(period);
   const workbook = new ExcelJS.Workbook();
@@ -398,6 +401,7 @@ export async function buildTukinReportExcel(
   sheet.addRow(["PERHITUNGAN TUNJANGAN KINERJA PEGAWAI PER BULAN"]).font = { bold: true, size: 12 };
   sheet.addRow([`SATKER/UNIT KERJA : UIN PALOPO`]);
   sheet.addRow([`BULAN : ${bulan} TAHUN ${tahun}`]);
+  if (group) sheet.addRow([`KELOMPOK : ${group}`]);
   sheet.addRow([]);
 
   const groupLabelRow: (string | null)[] = new Array(TOTAL_COLS).fill(null);

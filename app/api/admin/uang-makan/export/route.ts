@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "../../../../../lib/db";
 import { getSession } from "../../../../../lib/auth";
 import { buildMealReportPdf, buildMealReportExcel, type MealReportRow } from "../../../../../lib/uang-makan-export";
+import { STATUS_GROUPS, parseStatus, groupLabel } from "../../../../../lib/print-groups";
 import { withAudit } from "../../../../../lib/audit";
 import { isAdminRole } from "../../../../../lib/roles";
 
@@ -37,15 +38,21 @@ async function handlePOST(req: NextRequest) {
     ? body.employeeIds.filter((id: unknown) => typeof id === "string")
     : [];
   const q = typeof body?.q === "string" ? body.q.trim() : "";
+  // Filter kelompok cetak: CPNS/PNS atau PPPK (lib/print-groups.ts); diabaikan bila memilih pegawai.
+  const status = parseStatus(body?.status);
+  const group = employeeIds.length > 0 ? null : groupLabel(status, null);
 
   const conditions: string[] = ["mac.period = ?"];
   const params: string[] = [period];
   if (employeeIds.length > 0) {
     conditions.push(`e.id IN (${employeeIds.map(() => "?").join(",")})`);
     params.push(...employeeIds);
-  } else if (q) {
-    conditions.push("(e.name LIKE ? OR e.nip LIKE ?)");
-    params.push(`%${q}%`, `%${q}%`);
+  } else {
+    if (q) {
+      conditions.push("(e.name LIKE ? OR e.nip LIKE ?)");
+      params.push(`%${q}%`, `%${q}%`);
+    }
+    if (status) conditions.push(STATUS_GROUPS[status].sql);
   }
 
   // Urutan sama dengan lapum.php cobakinerja: golongan tertinggi dulu (ranks.id = id_golongan
@@ -65,7 +72,11 @@ async function handlePOST(req: NextRequest) {
 
   if (rows.length === 0) {
     return NextResponse.json(
-      { error: "Belum dihitung untuk periode ini -- klik \"Hitung Uang Makan\" terlebih dahulu." },
+      {
+        error: status
+          ? `Tidak ada data uang makan ${STATUS_GROUPS[status].label} untuk periode ini (atau belum dihitung).`
+          : "Belum dihitung untuk periode ini -- klik \"Hitung Uang Makan\" terlebih dahulu.",
+      },
       { status: 400 },
     );
   }
@@ -83,7 +94,7 @@ async function handlePOST(req: NextRequest) {
   }));
 
   if (format === "pdf") {
-    const buffer = await buildMealReportPdf(reportRows, period);
+    const buffer = await buildMealReportPdf(reportRows, period, group);
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
@@ -92,7 +103,7 @@ async function handlePOST(req: NextRequest) {
     });
   }
 
-  const buffer = await buildMealReportExcel(reportRows, period);
+  const buffer = await buildMealReportExcel(reportRows, period, group);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

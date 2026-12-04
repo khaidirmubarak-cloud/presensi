@@ -66,6 +66,9 @@ export default function TukinPage() {
   // sama seperti app/admin/presensi/page.tsx.
   const [selected, setSelected] = useState<Map<string, string>>(new Map());
   const [printOpen, setPrintOpen] = useState(false);
+  // Filter kelompok khusus cetak (lib/print-groups.ts): jenis dosen/pegawai, status CPNS-PNS/PPPK.
+  const [printJenis, setPrintJenis] = useState("");
+  const [printStatus, setPrintStatus] = useState("");
   const [printing, setPrinting] = useState<"pdf" | "excel" | null>(null);
   const [printError, setPrintError] = useState("");
 
@@ -143,6 +146,8 @@ export default function TukinPage() {
           q: search || undefined,
           category: category || undefined,
           unitId: unitId || undefined,
+          jenis: printJenis || undefined,
+          status: printStatus || undefined,
         }),
       });
       if (!res.ok) {
@@ -154,7 +159,8 @@ export default function TukinPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `tukin_${period}.${format === "pdf" ? "pdf" : "xlsx"}`;
+      const suffix = selected.size > 0 ? "" : [printJenis, printStatus].filter(Boolean).map((v) => `_${v}`).join("");
+      a.download = `tukin_${period}${suffix}.${format === "pdf" ? "pdf" : "xlsx"}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -265,6 +271,22 @@ export default function TukinPage() {
       {printOpen && (
         <div className="rounded-card bg-panel border border-line p-5 mb-6">
           <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Jenis</span>
+              <select value={printJenis} onChange={(e) => setPrintJenis(e.target.value)} className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30">
+                <option value="">Dosen & pegawai</option>
+                <option value="dosen">Dosen</option>
+                <option value="pegawai">Pegawai</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-[12.5px] font-semibold text-ink mb-1.5">Status kepegawaian</span>
+              <select value={printStatus} onChange={(e) => setPrintStatus(e.target.value)} className="rounded-full border border-line bg-pineLight px-4 py-2 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-pine/30">
+                <option value="">Semua status</option>
+                <option value="pns">CPNS/PNS</option>
+                <option value="pppk">PPPK</option>
+              </select>
+            </label>
             <button
               type="button"
               disabled={printing !== null}
@@ -284,11 +306,19 @@ export default function TukinPage() {
           </div>
 
           {selected.size === 0 ? (
-            <p className="text-[12.5px] text-muted mt-3">Semua pegawai sesuai filter saat ini</p>
+            <p className="text-[12.5px] text-muted mt-3">
+              Semua pegawai sesuai filter saat ini
+              {printJenis || printStatus ? " dan kelompok yang dipilih" : ""}
+            </p>
           ) : (
             <div className="mt-3">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[12.5px] font-semibold text-ink">{selected.size} pegawai dipilih</p>
+                <p className="text-[12.5px] font-semibold text-ink">
+                  {selected.size} pegawai dipilih
+                  {printJenis || printStatus ? (
+                    <span className="ml-1 font-normal text-muted">(filter jenis/status tidak berlaku untuk pegawai yang dipilih)</span>
+                  ) : null}
+                </p>
                 <button
                   type="button"
                   onClick={() => setSelected(new Map())}
