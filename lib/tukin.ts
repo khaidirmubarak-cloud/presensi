@@ -121,3 +121,22 @@ export function computeMonthlyDeductionPercent(
 
   return Math.min(total, 100);
 }
+
+// Kategori ASN yang nominal tukinnya SELALU dari kelas jabatan. Grade Non-ASN yang tersisa
+// di data mereka (mis. honorer yang diangkat PPPK) diabaikan -- kasus nyata 2026-12: PPPK
+// Pranata Komputer Ahli Pertama terhitung grade Non-ASN Rp2.300.000, bukan kelas 8.
+// PPPK PW (paruh waktu) sengaja TIDAK termasuk: untuk saat ini masih memakai grade.
+export const ASN_KELAS_JABATAN_CATEGORIES = ["PNS", "CPNS", "PPPK"];
+
+// Nominal dasar tukin pegawai: ASN -> kelas jabatan; selain itu grade Non-ASN bila ada,
+// kalau tidak kelas jabatan. null = belum ada nominal.
+export function resolveTukinNominal(
+  category: string | null,
+  gradeAmount: string | number | null,
+  jobClassAmount: string | number | null,
+): number | null {
+  const grade = gradeAmount !== null && gradeAmount !== undefined ? Number(gradeAmount) : null;
+  const jobClass = jobClassAmount !== null && jobClassAmount !== undefined ? Number(jobClassAmount) : null;
+  if (category && ASN_KELAS_JABATAN_CATEGORIES.includes(category)) return jobClass;
+  return grade ?? jobClass;
+}

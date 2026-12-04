@@ -51,6 +51,8 @@ export default function TukinPage() {
   const [calculations, setCalculations] = useState<Calculation[]>([]);
   const [total, setTotal] = useState(0);
   const [lastCalculatedAt, setLastCalculatedAt] = useState<string | null>(null);
+  // Pegawai yang dilewati saat Hitung terakhir (belum ada nominal) beserta alasannya.
+  const [skipped, setSkipped] = useState<{ employeeId: string; name: string; reason: string }[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
   const [category, setCategory] = useState("");
@@ -186,6 +188,7 @@ export default function TukinPage() {
         setResultMsg(data.error || "Gagal menghitung.");
         return;
       }
+      setSkipped(data.skipped ?? []);
       setResultMsg(
         `Selesai: ${data.calculated} pegawai dihitung${
           data.skipped?.length ? `, ${data.skipped.length} dilewati (belum ada nominal tunjangan kinerja)` : ""
@@ -352,6 +355,23 @@ export default function TukinPage() {
         </div>
       )}
       {resultMsg && <p className="mb-4 text-[13px] text-ink">{resultMsg}</p>}
+      {skipped.length > 0 && (
+        <details className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <summary className="cursor-pointer text-[12.5px] font-semibold text-amber-900">
+            {skipped.length} pegawai dilewati — lihat daftar
+          </summary>
+          <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+            {skipped.map((s) => (
+              <li key={s.employeeId} className="text-[12.5px] text-amber-900">
+                <Link href={`/admin/pegawai/${s.employeeId}`} className="font-semibold underline">
+                  {s.name}
+                </Link>{" "}
+                — {s.reason}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {loading ? (
         <p className="text-[14px] text-muted">Memuat…</p>

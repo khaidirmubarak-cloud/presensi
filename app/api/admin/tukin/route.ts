@@ -5,6 +5,8 @@ import { computeDailyStatus, type WorkHourRule, type RamadhanRange, type DailySt
 import {
   computeMonthlyDeductionPercent,
   resolveSalaryScaleAmount,
+  resolveTukinNominal,
+  ASN_KELAS_JABATAN_CATEGORIES,
   type StudyAssignmentType,
   type DeductionTier,
   type SalaryScale,
@@ -247,9 +249,17 @@ async function handlePOST(req: NextRequest) {
   }[] = [];
 
   for (const e of employees) {
-    const jobClassAmount = e.grade_amount !== null ? Number(e.grade_amount) : e.job_class_amount !== null ? Number(e.job_class_amount) : null;
+    // ASN (PNS/CPNS/PPPK) selalu dari kelas jabatan; lainnya grade Non-ASN -- lib/tukin.ts.
+    const jobClassAmount = resolveTukinNominal(e.employee_category, e.grade_amount, e.job_class_amount);
     if (jobClassAmount === null) {
-      skipped.push({ employeeId: e.id, name: e.name, reason: "Belum ada nominal tukin (kelas jabatan/grade non-ASN)" });
+      skipped.push({
+        employeeId: e.id,
+        name: e.name,
+        reason:
+          e.employee_category && ASN_KELAS_JABATAN_CATEGORIES.includes(e.employee_category)
+            ? "ASN belum punya kelas jabatan (isi jabatan fungsional/kelas jabatan)"
+            : "Belum ada nominal tukin (kelas jabatan/grade non-ASN)",
+      });
       continue;
     }
 

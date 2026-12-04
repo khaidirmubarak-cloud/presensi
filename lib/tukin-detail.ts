@@ -4,6 +4,7 @@ import {
   computeDailyDeduction,
   computeMonthlyDeductionPercent,
   resolveSalaryScaleAmount,
+  resolveTukinNominal,
   type DeductionTier,
   type StudyAssignmentType,
   type SalaryScale,
@@ -99,8 +100,8 @@ export async function computeTukinDetail(employeeId: string, period: string) {
   const studyAssignmentType: StudyAssignmentType = studyRow?.type ?? null;
   const isExempt = employee.employee_category === "DOKTER" || employee.employee_category === "KLINIK";
 
-  const jobClassAmount =
-    employee.grade_amount !== null ? Number(employee.grade_amount) : employee.job_class_amount !== null ? Number(employee.job_class_amount) : null;
+  // ASN (PNS/CPNS/PPPK) selalu dari kelas jabatan; lainnya grade Non-ASN -- lib/tukin.ts.
+  const jobClassAmount = resolveTukinNominal(employee.employee_category, employee.grade_amount, employee.job_class_amount);
 
   let initialDeduction = 0;
   let baseAmount: number | null = jobClassAmount;
